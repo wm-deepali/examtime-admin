@@ -38,42 +38,42 @@ class QuestionController extends Controller
         $this->authorize('question_creation');
         try {
             $teacher = Teacher::findOrFail(Auth::guard('teacher')->user()->id);
-            
-            if($request->ajax()) {
-                if($request->question_type == 'approved') {
-                    $approvedquestions = Question::latest()->where('teacher_id',$teacher->id)->where('is_approved','yes')->whereNotNull('approval_date')->paginate(10);
+
+            if ($request->ajax()) {
+                if ($request->question_type == 'approved') {
+                    $approvedquestions = Question::latest()->where('is_current_version', 1)->where('teacher_id', $teacher->id)->where('is_approved', 'yes')->whereNotNull('approval_date')->paginate(10);
                     return view('teacher.question.ajax.manage-question-approved')->with([
                         'teacher' => $teacher,
                         'questions' => $approvedquestions,
                     ]);
                 }
-                if($request->question_type == 'rejected') {
-                    $rejectedquestions = Question::latest()->where('teacher_id',$teacher->id)->where('marked_for_approval', 'yes')->where('is_approved','no')->whereNotNull('approval_date')->paginate(10);
+                if ($request->question_type == 'rejected') {
+                    $rejectedquestions = Question::latest()->where('is_current_version', 1)->where('teacher_id', $teacher->id)->where('marked_for_approval', 'yes')->where('is_approved', 'no')->whereNotNull('approval_date')->paginate(10);
                     return view('teacher.question.ajax.manage-question-rejected')->with([
                         'teacher' => $teacher,
                         'questions' => $rejectedquestions,
                     ]);
                 }
-                if($request->question_type == 'pending') {
-                   $questions = Question::latest()->where('teacher_id',$teacher->id)->where('is_approved','no')->where('marked_for_approval', 'yes')->paginate(10);
+                if ($request->question_type == 'pending') {
+                    $questions = Question::latest()->where('is_current_version', 1)->where('teacher_id', $teacher->id)->where('is_approved', 'no')->where('marked_for_approval', 'yes')->paginate(10);
                     return view('teacher.question.ajax.manage-question')->with([
                         'teacher' => $teacher,
                         'questions' => $questions,
-                    ]);   
+                    ]);
                 }
-                if($request->question_type == 'draft') {
-                   $draftquestions = Question::latest()->where('teacher_id',$teacher->id)->where('is_approved','no')->where('marked_for_approval', 'no')->paginate(10);
+                if ($request->question_type == 'draft') {
+                    $draftquestions = Question::latest()->where('is_current_version', 1)->where('teacher_id', $teacher->id)->where('is_approved', 'no')->where('marked_for_approval', 'no')->paginate(10);
                     return view('teacher.question.ajax.manage-question-draft')->with([
                         'teacher' => $teacher,
                         'draftquestions' => $draftquestions,
-                    ]);   
+                    ]);
                 }
-                
+
             } else {
-                $approvedquestions = Question::latest()->where('teacher_id',$teacher->id)->where('is_approved','yes')->whereNotNull('approval_date')->paginate(10);
-                 $rejectedquestions = Question::latest()->where('teacher_id',$teacher->id)->where('is_approved','no')->whereNotNull('approval_date')->paginate(10);  
-                 $questions = Question::latest()->where('teacher_id',$teacher->id)->where('is_approved','no')->whereNull('approval_date')->paginate(10);
-                  $draftquestions = Question::latest()->where('teacher_id',$teacher->id)->where('is_approved','no')->where('marked_for_approval', 'no')->paginate(10);
+                $approvedquestions = Question::latest()->where('is_current_version', 1)->where('teacher_id', $teacher->id)->where('is_approved', 'yes')->whereNotNull('approval_date')->paginate(10);
+                $rejectedquestions = Question::latest()->where('is_current_version', 1)->where('teacher_id', $teacher->id)->where('is_approved', 'no')->whereNotNull('approval_date')->paginate(10);
+                $questions = Question::latest()->where('is_current_version', 1)->where('teacher_id', $teacher->id)->where('is_approved', 'no')->whereNull('approval_date')->paginate(10);
+                $draftquestions = Question::latest()->where('is_current_version', 1)->where('teacher_id', $teacher->id)->where('is_approved', 'no')->where('marked_for_approval', 'no')->paginate(10);
                 return view('teacher.question.manage-question')->with([
                     'teacher' => $teacher,
                     'questions' => $questions,
@@ -100,14 +100,14 @@ class QuestionController extends Controller
             $universities = University::all();
             $boards = Board::all();
             $competitive_commissions = CompetitiveCommission::all();
-            $test_levels = TestLevel::where('exam_type',$teacher->exam_type)->get();
-            if($teacher->exam_type == 'board_wise') {
+            $test_levels = TestLevel::where('exam_type', $teacher->exam_type)->get();
+            if ($teacher->exam_type == 'board_wise') {
                 $filter_type = 'academics';
             }
-            if($teacher->exam_type == 'course_wise') {
+            if ($teacher->exam_type == 'course_wise') {
                 $filter_type = 'university';
             }
-            if($teacher->exam_type == 'category_wise') {
+            if ($teacher->exam_type == 'category_wise') {
                 $filter_type = 'competitive';
             }
             return view('teacher.question.add-question')->with([
@@ -118,7 +118,7 @@ class QuestionController extends Controller
                 'competitive_commissions' => $competitive_commissions,
                 'filter_type' => $filter_type,
             ]);
-        } catch(\Exception $ex) {
+        } catch (\Exception $ex) {
 
         }
     }
@@ -181,49 +181,49 @@ class QuestionController extends Controller
             'reasoning_subjective_passage_question' => 'required_if:passage_question_type,reasoning_subjective',
             'answer_format' => 'required_if:question_type,practical_assignment|required_if:question_type,reasoningsubjective|required_if:passage_question_type,reasoning_subjective',
         ]);
-        if($request->question_type=='multiple_choice'){
-            $validator->sometimes(['single_answer'], ['required_if:question_type,multiple_choice|nullable',Rule::in(['a','b','c','d','A','B','C','D'])], function ($request) {
+        if ($request->question_type == 'multiple_choice') {
+            $validator->sometimes(['single_answer'], ['required_if:question_type,multiple_choice|nullable', Rule::in(['a', 'b', 'c', 'd', 'A', 'B', 'C', 'D'])], function ($request) {
                 return $request->has_option_e != 'yes';
             });
-            $validator->sometimes(['single_answer'], ['required_if:question_type,multiple_choice|nullable',Rule::in(['a','b','c','d','e','A','B','C','D','E'])], function ($request) {
+            $validator->sometimes(['single_answer'], ['required_if:question_type,multiple_choice|nullable', Rule::in(['a', 'b', 'c', 'd', 'e', 'A', 'B', 'C', 'D', 'E'])], function ($request) {
                 return $request->has_option_e == 'yes';
             });
         }
 
-        $validator->after(function($validator) use($request){
-            if($request->question_type == 'multiple_answer'){
-                if($request->has_option_e == 'yes'){
-                    $collection = collect(['a','b','c','d','e','A','B','C','D','E']);
-                    $answer = collect(explode(',',$request->multiple_answer));
-                    for($i=0;$i<count($answer);$i++){
-                        if(!$collection->contains($answer[$i])){
+        $validator->after(function ($validator) use ($request) {
+            if ($request->question_type == 'multiple_answer') {
+                if ($request->has_option_e == 'yes') {
+                    $collection = collect(['a', 'b', 'c', 'd', 'e', 'A', 'B', 'C', 'D', 'E']);
+                    $answer = collect(explode(',', $request->multiple_answer));
+                    for ($i = 0; $i < count($answer); $i++) {
+                        if (!$collection->contains($answer[$i])) {
                             $validator->errors()->add('multiple_answer', 'Answer is not valid');
                         }
                     }
                 } else {
-                    $collection=collect(['a','b','c','d','A','B','C','D']);
-                    $answer=collect(explode(',',$request->multiple_answer));
-                    for($i=0;$i<count($answer);$i++){
-                        if(!$collection->contains($answer[$i])){
+                    $collection = collect(['a', 'b', 'c', 'd', 'A', 'B', 'C', 'D']);
+                    $answer = collect(explode(',', $request->multiple_answer));
+                    for ($i = 0; $i < count($answer); $i++) {
+                        if (!$collection->contains($answer[$i])) {
                             $validator->errors()->add('multiple_answer', 'Answer is not valid');
                         }
                     }
                 }
             }
-            if($request->question_type == 'digit_numeric'){
-                $answer = explode('|',$request->digit_numeric_answer);
-                for($i=0;$i<count($answer);$i++){
-                    if(!is_numeric($answer[$i])){
+            if ($request->question_type == 'digit_numeric') {
+                $answer = explode('|', $request->digit_numeric_answer);
+                for ($i = 0; $i < count($answer); $i++) {
+                    if (!is_numeric($answer[$i])) {
                         $validator->errors()->add('digit_numeric_answer', 'Answer Should be numeric');
                     }
                 }
             }
         });
-        if($validator->passes()) {
+        if ($validator->passes()) {
             DB::beginTransaction();
             try {
                 $teacher = Teacher::findOrFail(Auth::guard('teacher')->user()->id);
-                $data=array(
+                $data = array(
                     'exam_type' => $request->exam_type,
                     'competitive_commission_id' => $request->competitive_commission ?? Null,
                     'exam_category_id' => $request->exam_category ?? Null,
@@ -260,13 +260,13 @@ class QuestionController extends Controller
                 $data['option_c'] = Null;
                 $data['option_d'] = Null;
                 $data['answer_format'] = Null;
-                if ($request->question_type=='multiple_choice') {
+                if ($request->question_type == 'multiple_choice') {
                     $data['answer'] = strtoupper($request->single_answer);
                     $data['option_a'] = $request->single_option_a;
                     $data['option_b'] = $request->single_option_b;
                     $data['option_c'] = $request->single_option_c;
                     $data['option_d'] = $request->single_option_d;
-                } elseif ($request->question_type=='multiple_answer') {
+                } elseif ($request->question_type == 'multiple_answer') {
                     $data['answer'] = strtoupper($request->multiple_answer);
                     $data['option_a'] = $request->multiple_option_a;
                     $data['option_b'] = $request->multiple_option_b;
@@ -274,24 +274,29 @@ class QuestionController extends Controller
                     $data['option_d'] = $request->multiple_option_d;
                 } elseif ($request->question_type == 'digit_numeric') {
                     $data['answer'] = $request->digit_numeric_answer;
-                } elseif ($request->question_type=='passage') {
+                } elseif ($request->question_type == 'passage') {
                     $data['answer_format'] = $request->answer_format;
-                } elseif ($request->question_type=='reasoning_subjective') {
+                } elseif ($request->question_type == 'reasoning_subjective') {
                     $data['answer_format'] = $request->answer_format;
                 } elseif ($request->question_type == 'true_false') {
                     $data['answer'] = strtoupper($request->true_false_answer);
                 } elseif ($request->question_type == 'practical_assignment') {
                     $data['answer_format'] = $request->answer_format;
                 }
-                if($request->hasFile('image')) {
+                if ($request->hasFile('image')) {
                     $data['image'] = $request->image->store('questions');
                 }
                 $question = Question::create($data);
-                if($request->question_type == 'passage') {
-                    if($request->passage_question_type == 'true_false') {
+                $question->update([
+                    'parent_question_id' => $question->id,
+                    'version_number' => 1,
+                    'is_current_version' => 1,
+                ]);
+                if ($request->question_type == 'passage') {
+                    if ($request->passage_question_type == 'true_false') {
                         $questions = json_decode($request->true_false_passage_question);
                         $answers = json_decode($request->true_false_passage_answer);
-                        for($i=0;$i<count($questions);$i++) {
+                        for ($i = 0; $i < count($questions); $i++) {
                             QuestionDetail::create([
                                 'question_id' => $question->id,
                                 'question' => $questions[$i],
@@ -299,23 +304,23 @@ class QuestionController extends Controller
                             ]);
                         }
                     }
-                    if($request->passage_question_type=='reasoning_subjective') {
+                    if ($request->passage_question_type == 'reasoning_subjective') {
                         $questions = json_decode($request->reasoning_subjective_passage_question);
-                        for($i=0;$i<count($questions);$i++) {
+                        for ($i = 0; $i < count($questions); $i++) {
                             QuestionDetail::create([
-                                'question_id'=>$question->id,
-                                'question'=>$questions[$i],
+                                'question_id' => $question->id,
+                                'question' => $questions[$i],
                             ]);
                         }
                     }
-                    if($request->passage_question_type == 'multiple_choice'){
+                    if ($request->passage_question_type == 'multiple_choice') {
                         $questions = json_decode($request->multiple_choice_passage_question);
                         $answers = json_decode($request->multiple_choice_passage_answer);
                         $option_a = json_decode($request->multiple_choice_passage_option_a);
                         $option_b = json_decode($request->multiple_choice_passage_option_b);
                         $option_c = json_decode($request->multiple_choice_passage_option_c);
                         $option_d = json_decode($request->multiple_choice_passage_option_d);
-                        for($i=0;$i<count($questions);$i++){
+                        for ($i = 0; $i < count($questions); $i++) {
                             QuestionDetail::create([
                                 'question_id' => $question->id,
                                 'question' => $questions[$i],
@@ -330,22 +335,22 @@ class QuestionController extends Controller
                 }
                 DB::commit();
                 return response()->json([
-                    'success'=>true,
-                    'msgText'=>'Question Added Successfully',
+                    'success' => true,
+                    'msgText' => 'Question Added Successfully',
                 ]);
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 DB::rollback();
                 return response()->json([
-                    'success'=>false,
+                    'success' => false,
                     'msgText' => $ex->getMessage(),
                 ]);
             }
         } else {
             DB::rollback();
             return response()->json([
-                'success'=>false,
-                'code'=>'422',
-                'errors'=>$validator->errors(),
+                'success' => false,
+                'code' => '422',
+                'errors' => $validator->errors(),
             ]);
         }
     }
@@ -372,12 +377,12 @@ class QuestionController extends Controller
         $this->authorize('question_creation');
         try {
             $teacher = Teacher::findOrFail(Auth::guard('teacher')->user()->id);
-            $question = Question::where('id',$id)->where('teacher_id',$teacher->id)->where('is_approved','no')->where('disabled','no')->firstOrFail();
+            $question = Question::where('id', $id)->where('is_current_version', 1)->where('teacher_id', $teacher->id)->where('is_approved', 'no')->where('disabled', 'no')->firstOrFail();
             $filter_type = 'academics';
-            if($question->exam_type == 'course_wise') {
+            if ($question->exam_type == 'course_wise') {
                 $filter_type = 'university';
             }
-            if($question->exam_type == 'category_wise') {
+            if ($question->exam_type == 'category_wise') {
                 $filter_type = 'competitive';
             }
             return view('teacher.question.edit-question')->with([
@@ -386,7 +391,7 @@ class QuestionController extends Controller
                 'filter_type' => $filter_type,
             ]);
         } catch (\Exception $ex) {
-            
+
         }
     }
 
@@ -435,50 +440,50 @@ class QuestionController extends Controller
             'reasoning_subjective_passage_question' => 'required_if:passage_question_type,reasoning_subjective',
             'answer_format' => 'required_if:question_type,practical_assignment|required_if:question_type,reasoningsubjective|required_if:passage_question_type,reasoning_subjective',
         ]);
-        if($request->question_type=='multiple_choice'){
-            $validator->sometimes(['single_answer'], ['required_if:question_type,multiple_choice|nullable',Rule::in(['a','b','c','d','A','B','C','D'])], function ($request) {
+        if ($request->question_type == 'multiple_choice') {
+            $validator->sometimes(['single_answer'], ['required_if:question_type,multiple_choice|nullable', Rule::in(['a', 'b', 'c', 'd', 'A', 'B', 'C', 'D'])], function ($request) {
                 return $request->has_option_e != 'yes';
             });
-            $validator->sometimes(['single_answer'], ['required_if:question_type,multiple_choice|nullable',Rule::in(['a','b','c','d','e','A','B','C','D','E'])], function ($request) {
+            $validator->sometimes(['single_answer'], ['required_if:question_type,multiple_choice|nullable', Rule::in(['a', 'b', 'c', 'd', 'e', 'A', 'B', 'C', 'D', 'E'])], function ($request) {
                 return $request->has_option_e == 'yes';
             });
         }
 
-        $validator->after(function($validator) use($request){
-            if($request->question_type == 'multiple_answer'){
-                if($request->has_option_e == 'yes'){
-                    $collection = collect(['a','b','c','d','e','A','B','C','D','E']);
-                    $answer = collect(explode(',',$request->multiple_answer));
-                    for($i=0;$i<count($answer);$i++){
-                        if(!$collection->contains($answer[$i])){
+        $validator->after(function ($validator) use ($request) {
+            if ($request->question_type == 'multiple_answer') {
+                if ($request->has_option_e == 'yes') {
+                    $collection = collect(['a', 'b', 'c', 'd', 'e', 'A', 'B', 'C', 'D', 'E']);
+                    $answer = collect(explode(',', $request->multiple_answer));
+                    for ($i = 0; $i < count($answer); $i++) {
+                        if (!$collection->contains($answer[$i])) {
                             $validator->errors()->add('multiple_answer', 'Answer is not valid');
                         }
                     }
                 } else {
-                    $collection=collect(['a','b','c','d','A','B','C','D']);
-                    $answer=collect(explode(',',$request->multiple_answer));
-                    for($i=0;$i<count($answer);$i++){
-                        if(!$collection->contains($answer[$i])){
+                    $collection = collect(['a', 'b', 'c', 'd', 'A', 'B', 'C', 'D']);
+                    $answer = collect(explode(',', $request->multiple_answer));
+                    for ($i = 0; $i < count($answer); $i++) {
+                        if (!$collection->contains($answer[$i])) {
                             $validator->errors()->add('multiple_answer', 'Answer is not valid');
                         }
                     }
                 }
             }
-            if($request->question_type == 'digit_numeric'){
-                $answer = explode('|',$request->digit_numeric_answer);
-                for($i=0;$i<count($answer);$i++){
-                    if(!is_numeric($answer[$i])){
+            if ($request->question_type == 'digit_numeric') {
+                $answer = explode('|', $request->digit_numeric_answer);
+                for ($i = 0; $i < count($answer); $i++) {
+                    if (!is_numeric($answer[$i])) {
                         $validator->errors()->add('digit_numeric_answer', 'Answer Should be numeric');
                     }
                 }
             }
         });
-        if($validator->passes()){
+        if ($validator->passes()) {
             DB::beginTransaction();
             try {
                 $teacher = Teacher::findOrFail(Auth::guard('teacher')->user()->id);
-                $question = Question::where('id',$id)->where('teacher_id',$teacher->id)->where('is_approved','no')->where('disabled','no')->firstOrFail();
-                $data=array(
+                $question = Question::where('id', $id)->where('is_current_version', 1)->where('teacher_id', $teacher->id)->where('is_approved', 'no')->where('disabled', 'no')->firstOrFail();
+                $data = array(
                     'has_instruction' => $request->has_instruction,
                     'has_option_e' => $request->has_option_e,
                     'option_e' => ($request->has_option_e == 'yes') ? $request->option_e : null,
@@ -497,13 +502,13 @@ class QuestionController extends Controller
                 $data['option_c'] = Null;
                 $data['option_d'] = Null;
                 $data['answer_format'] = Null;
-                if ($request->question_type=='multiple_choice') {
+                if ($request->question_type == 'multiple_choice') {
                     $data['answer'] = strtoupper($request->single_answer);
                     $data['option_a'] = $request->single_option_a;
                     $data['option_b'] = $request->single_option_b;
                     $data['option_c'] = $request->single_option_c;
                     $data['option_d'] = $request->single_option_d;
-                } elseif ($request->question_type=='multiple_answer') {
+                } elseif ($request->question_type == 'multiple_answer') {
                     $data['answer'] = strtoupper($request->multiple_answer);
                     $data['option_a'] = $request->multiple_option_a;
                     $data['option_b'] = $request->multiple_option_b;
@@ -511,54 +516,64 @@ class QuestionController extends Controller
                     $data['option_d'] = $request->multiple_option_d;
                 } elseif ($request->question_type == 'digit_numeric') {
                     $data['answer'] = $request->digit_numeric_answer;
-                } elseif ($request->question_type=='passage') {
+                } elseif ($request->question_type == 'passage') {
                     $data['answer_format'] = $request->answer_format;
-                } elseif ($request->question_type=='reasoning_subjective') {
+                } elseif ($request->question_type == 'reasoning_subjective') {
                     $data['answer_format'] = $request->answer_format;
                 } elseif ($request->question_type == 'true_false') {
                     $data['answer'] = strtoupper($request->true_false_answer);
                 } elseif ($request->question_type == 'practical_assignment') {
                     $data['answer_format'] = $request->answer_format;
                 }
-                if($request->hasFile('image')) {
+                if ($request->hasFile('image')) {
                     $data['image'] = $request->image->store('questions');
-                    if(isset($question->image) && Storage::exists($question->image)) {
+                    if (isset($question->image) && Storage::exists($question->image)) {
                         Storage::delete($question->image);
                     }
                 }
-                $question->update($data);
-                QuestionDetail::where('question_id',$question->id)->delete();
-                if($request->question_type == 'passage') {
-                    if($request->passage_question_type == 'true_false') {
+                $question->update([
+                    'is_current_version' => 0
+                ]);
+                $newQuestion = Question::create(array_merge($data, [
+                    'parent_question_id' => $question->parent_question_id,
+                    'version_number' => $question->version_number + 1,
+                    'is_current_version' => 1,
+                    'teacher_id' => $teacher->id,
+                    'is_approved' => 'no',
+                    'approval_date' => null,
+                    'payment_status' => 'pending',
+                ]));
+                if ($request->question_type == 'passage') {
+                    if ($request->passage_question_type == 'true_false') {
                         $questions = json_decode($request->true_false_passage_question);
                         $answers = json_decode($request->true_false_passage_answer);
-                        for($i=0;$i<count($questions);$i++) {
+                        for ($i = 0; $i < count($questions); $i++) {
                             QuestionDetail::create([
-                                'question_id' => $question->id,
+                                'question_id' => $newQuestion->id,
                                 'question' => $questions[$i],
                                 'answer' => strtoupper($answers[$i]),
                             ]);
                         }
                     }
-                    if($request->passage_question_type=='reasoning_subjective') {
+                    if ($request->passage_question_type == 'reasoning_subjective') {
                         $questions = json_decode($request->reasoning_subjective_passage_question);
-                        for($i=0;$i<count($questions);$i++) {
+                        for ($i = 0; $i < count($questions); $i++) {
                             QuestionDetail::create([
-                                'question_id'=>$question->id,
-                                'question'=>$questions[$i],
+                                'question_id' => $newQuestion->id,
+                                'question' => $questions[$i],
                             ]);
                         }
                     }
-                    if($request->passage_question_type == 'multiple_choice'){
+                    if ($request->passage_question_type == 'multiple_choice') {
                         $questions = json_decode($request->multiple_choice_passage_question);
                         $answers = json_decode($request->multiple_choice_passage_answer);
                         $option_a = json_decode($request->multiple_choice_passage_option_a);
                         $option_b = json_decode($request->multiple_choice_passage_option_b);
                         $option_c = json_decode($request->multiple_choice_passage_option_c);
                         $option_d = json_decode($request->multiple_choice_passage_option_d);
-                        for($i=0;$i<count($questions);$i++){
+                        for ($i = 0; $i < count($questions); $i++) {
                             QuestionDetail::create([
-                                'question_id' => $question->id,
+                                'question_id' => $newQuestion->id,
                                 'question' => $questions[$i],
                                 'answer' => strtoupper($answers[$i]),
                                 'option_a' => $option_a[$i],
@@ -574,11 +589,11 @@ class QuestionController extends Controller
                     'success' => true,
                     'msgText' => 'Question Updated Successfully',
                 ]);
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 DB::rollback();
                 return response()->json([
                     'success' => false,
-                    'msgText' => $ex->getMessage().'-'.$ex->getLine(),
+                    'msgText' => $ex->getMessage() . '-' . $ex->getLine(),
                 ]);
             }
         } else {
@@ -597,20 +612,36 @@ class QuestionController extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
+
     public function destroy($id)
     {
         DB::beginTransaction();
+
         try {
+
             $teacher = Teacher::findOrFail(Auth::guard('teacher')->user()->id);
-            $question = Question::where('id',$id)->where('teacher_id',$teacher->id)->where('is_approved','no')->where('disabled','no')->firstOrFail();
-            QuestionDetail::where('question_id',$question->id)->delete();
-            $question->delete();
+
+            $question = Question::where('id', $id)
+                ->where('is_current_version', 1)
+                ->where('teacher_id', $teacher->id)
+                ->where('is_approved', 'no')
+                ->where('disabled', 'no')
+                ->firstOrFail();
+
+            $question->update([
+                'disabled' => 'yes'
+            ]);
+
             DB::commit();
+
             return response()->json([
                 'success' => true,
             ]);
-        } catch(\Exception $ex) {
+
+        } catch (\Exception $ex) {
+
             DB::rollback();
+
             return response()->json([
                 'success' => false,
                 'msgText' => $ex->getMessage(),
@@ -618,12 +649,13 @@ class QuestionController extends Controller
         }
     }
 
-    public function markQuestionForApproval(Request $request,$id)
+
+    public function markQuestionForApproval(Request $request, $id)
     {
         DB::beginTransaction();
         try {
             $teacher = Teacher::findOrFail(Auth::guard('teacher')->user()->id);
-            $question = Question::where('id',$id)->where('teacher_id',$teacher->id)->where('is_approved','no')->where('disabled','no')->firstOrFail();
+            $question = Question::where('id', $id)->where('is_current_version', 1)->where('teacher_id', $teacher->id)->where('is_approved', 'no')->where('disabled', 'no')->firstOrFail();
             $question->update([
                 'marked_for_approval' => 'yes',
                 'payable_amount' => $teacher->remuneration_amount_for_question,
@@ -632,7 +664,7 @@ class QuestionController extends Controller
             return response()->json([
                 'success' => true,
             ]);
-        } catch(\Exception $ex) {
+        } catch (\Exception $ex) {
             DB::rollback();
             return response()->json([
                 'success' => false,
@@ -645,58 +677,117 @@ class QuestionController extends Controller
     {
         try {
             $teacher = Teacher::findOrFail(Auth::guard('teacher')->user()->id);
+
             $now = Carbon::now();
+
             $weekStartDate = $now->startOfWeek()->format('Y-m-d H:i');
+
             $weekEndDate = $now->endOfWeek()->format('Y-m-d H:i');
+
             $currentWeek = array(
                 'weekStartDate' => $weekStartDate,
                 'weekEndDate' => $weekEndDate
             );
-            $ongoing_teachers = Teacher::where('id',$teacher->id)->whereHas('questions',function(Builder $query) use($currentWeek){
-                $query->where('is_approved','yes')->where('payment_status','pending')->whereBetween('created_at',[$currentWeek['weekStartDate'],$currentWeek['weekEndDate']]);
-            })->get();
-            foreach($ongoing_teachers as $ongoing_teacher) {
-                $questions = Question::latest()->where('teacher_id',$ongoing_teacher->id)->where('payment_status','pending')->whereBetween('created_at',[$currentWeek['weekStartDate'],$currentWeek['weekEndDate']])->get();
+
+            $ongoing_teachers = Teacher::where('id', $teacher->id)
+                ->whereHas('questions', function (Builder $query) use ($currentWeek) {
+
+                    $query->where('is_current_version', 1)
+                        ->where('is_approved', 'yes')
+                        ->where('payment_status', 'pending')
+                        ->whereBetween('created_at', [
+                            $currentWeek['weekStartDate'],
+                            $currentWeek['weekEndDate']
+                        ]);
+                })->get();
+
+            foreach ($ongoing_teachers as $ongoing_teacher) {
+
+                $questions = Question::latest()
+                    ->where('is_current_version', 1)
+                    ->where('teacher_id', $ongoing_teacher->id)
+                    ->where('payment_status', 'pending')
+                    ->whereBetween('created_at', [
+                        $currentWeek['weekStartDate'],
+                        $currentWeek['weekEndDate']
+                    ])->get();
+
                 $ongoing_teacher->total_questions = $questions->count();
+
                 $ongoing_teacher->payable_amount = $questions->SUM('payable_amount');
+
                 $ongoing_teacher->weekStart = $now->startOfWeek()->format('d M');
+
                 $ongoing_teacher->weekEnd = $now->endOfWeek()->format('d M');
+
                 $ongoing_teacher->latest_date = $questions->first()->created_at ?? '-';
             }
-            $pending_teachers = Teacher::where('id',$teacher->id)->whereHas('questions',function(Builder $query) use($weekStartDate){
-                $query->where('is_approved','yes')->where('payment_status','pending')->where('created_at','<',$weekStartDate);
-            })->get();
-            foreach($pending_teachers as $pending_teacher) {
-                $questions = Question::latest()->where('teacher_id',$pending_teacher->id)->where('created_at','<',$weekStartDate)->where('payment_status','pending')->get();
+
+            $pending_teachers = Teacher::where('id', $teacher->id)
+                ->whereHas('questions', function (Builder $query) use ($weekStartDate) {
+
+                    $query->where('is_current_version', 1)
+                        ->where('is_approved', 'yes')
+                        ->where('payment_status', 'pending')
+                        ->where('created_at', '<', $weekStartDate);
+
+                })->get();
+
+            foreach ($pending_teachers as $pending_teacher) {
+
+                $questions = Question::latest()
+                    ->where('is_current_version', 1)
+                    ->where('teacher_id', $pending_teacher->id)
+                    ->where('created_at', '<', $weekStartDate)
+                    ->where('payment_status', 'pending')
+                    ->get();
+
                 $pending_teacher->total_questions = $questions->count();
+
                 $pending_teacher->payable_amount = $questions->SUM('payable_amount');
+
                 $pending_teacher->latest_date = $questions->first()->created_at ?? '-';
-                $pending_teacher->payOut_from = (isset($questions->last()->created_at)) ? Carbon::parse($questions->last()->created_at)->format('d M Y') : '-';
-                $pending_teacher->payOut_to = (isset($questions->first()->created_at)) ? Carbon::parse($questions->first()->created_at)->format('d M Y') : '-';
+
+                $pending_teacher->payOut_from =
+                    (isset($questions->last()->created_at))
+                    ? Carbon::parse($questions->last()->created_at)->format('d M Y')
+                    : '-';
+
+                $pending_teacher->payOut_to =
+                    (isset($questions->first()->created_at))
+                    ? Carbon::parse($questions->first()->created_at)->format('d M Y')
+                    : '-';
             }
-            $released_payments = TeacherQuestionPayment::where('teacher_id',$teacher->id)->latest()->get();
+
+            $released_payments = TeacherQuestionPayment::where('teacher_id', $teacher->id)
+                ->latest()
+                ->get();
+
             return view('teacher.question.manage-question-payment')->with([
                 'ongoing_teachers' => $ongoing_teachers,
                 'pending_teachers' => $pending_teachers,
                 'released_payments' => $released_payments
             ]);
-        } catch(\Exception $ex) {
+
+        } catch (\Exception $ex) {
+
             dd($ex->getMessage());
         }
     }
+
 
     public function questionPaymentInvoice($teacher_question_payment_id)
     {
         try {
             $teacher = Teacher::findOrFail(Auth::guard('teacher')->user()->id);
-            $released_payment = TeacherQuestionPayment::where('teacher_id',$teacher->id)->where('id',$teacher_question_payment_id)->firstOrFail();
+            $released_payment = TeacherQuestionPayment::where('teacher_id', $teacher->id)->where('id', $teacher_question_payment_id)->firstOrFail();
             $admin = User::findOrFail(2);
             return view('teacher.question.question-payment-invoice')->with([
                 'teacher' => $teacher,
                 'released_payment' => $released_payment,
                 'admin' => $admin,
             ]);
-        } catch(\Exception $ex) {
+        } catch (\Exception $ex) {
             dd($ex->getMessage());
         }
     }
@@ -705,7 +796,7 @@ class QuestionController extends Controller
     {
         try {
             $competitive_commission = CompetitiveCommission::findOrFail($commission);
-            $exam_categories = ExamCategory::whereNull('parent_id')->where('competitive_commission_id',$competitive_commission->id)->get();
+            $exam_categories = ExamCategory::whereNull('parent_id')->where('competitive_commission_id', $competitive_commission->id)->get();
             return response()->json([
                 "success" => true,
                 "html" => view('admin.ajax.exam-category-by-commission-list')->with([
@@ -713,10 +804,10 @@ class QuestionController extends Controller
                     'exam_categories' => $exam_categories,
                 ])->render(),
             ]);
-        } catch(\Exception $ex) {
+        } catch (\Exception $ex) {
             return response()->json([
                 "success" => false,
-                'msgText' =>$ex->getMessage(),
+                'msgText' => $ex->getMessage(),
             ]);
         }
     }
@@ -725,7 +816,7 @@ class QuestionController extends Controller
     {
         try {
             $exam_category = ExamCategory::findOrFail($exam_category_id);
-            $competitive_topics = CompetitiveTopic::where('exam_category_id',$exam_category->id)->whereNull('parent_id')->get();
+            $competitive_topics = CompetitiveTopic::where('exam_category_id', $exam_category->id)->whereNull('parent_id')->get();
             return response()->json([
                 "success" => true,
                 "html" => view('admin.ajax.competitive-topic-by-exam-category-list')->with([
@@ -733,19 +824,20 @@ class QuestionController extends Controller
                     'competitive_topics' => $competitive_topics,
                 ])->render(),
             ]);
-        } catch(\Exception $ex) {
+        } catch (\Exception $ex) {
             return response()->json([
                 "success" => false,
-                'msgText' =>$ex->getMessage(),
+                'msgText' => $ex->getMessage(),
             ]);
         }
     }
-    public function managedeclaration(){
-        $term = \App\ManageTermContent::where('id',1)->first();
+    public function managedeclaration()
+    {
+        $term = \App\ManageTermContent::where('id', 1)->first();
         $content = $term->content;
         $teacher = Teacher::findOrFail(Auth::guard('teacher')->user()->id);
         $replacements = [
-            'TEACHER_NAME' => $teacher->first_name." ".$teacher->last_name,
+            'TEACHER_NAME' => $teacher->first_name . " " . $teacher->last_name,
             'TEACHER_ADDRESS' => $teacher->address,
             'DATE' => date('dS'),
             'MONTH' => date('M'),
@@ -757,6 +849,6 @@ class QuestionController extends Controller
         foreach ($replacements as $search => $replace) {
             $content = str_replace("{" . $search . "}", $replace, $content);
         }
-        return view('teacher.manage-declaration',compact('teacher','content'));
+        return view('teacher.manage-declaration', compact('teacher', 'content'));
     }
 }

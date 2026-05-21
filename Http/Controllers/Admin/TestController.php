@@ -1255,6 +1255,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','multiple_choice')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1266,6 +1267,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','multiple_answer')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1277,6 +1279,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','digit_numeric')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1288,6 +1291,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','passage')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1299,6 +1303,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','reasoning_subjective')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1310,6 +1315,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','true_false')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1321,6 +1327,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','fill_in_the_blank')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1336,6 +1343,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','multiple_choice')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1347,6 +1355,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','multiple_answer')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1358,6 +1367,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','digit_numeric')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1369,6 +1379,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','passage')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1380,6 +1391,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','reasoning_subjective')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1391,6 +1403,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','true_false')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1402,6 +1415,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','fill_in_the_blank')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1428,6 +1442,7 @@ class TestController extends Controller
                     ->where('test_level_id',$request->test_level)
                     ->where('exam_category_id',$request->exam_category)
                     ->where('language',$request->language)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1442,6 +1457,7 @@ class TestController extends Controller
                     ->where('test_level_id',$request->test_level)
                     ->where('language',$request->language)
                     ->where('exam_category_id',$request->exam_category)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1456,6 +1472,7 @@ class TestController extends Controller
                     ->where('language',$request->language)
                     ->where('exam_category_id',$request->exam_category)
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1470,6 +1487,7 @@ class TestController extends Controller
                     ->where('language',$request->language)
                     ->where('exam_category_id',$request->exam_category)
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1484,6 +1502,7 @@ class TestController extends Controller
                     ->where('exam_category_id',$request->exam_category)
                     ->whereNotIn('id',explode(",",$request->question_ids))
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1498,6 +1517,7 @@ class TestController extends Controller
                     ->where('exam_category_id',$request->exam_category)
                    ->whereNotIn('id',explode(",",$request->question_ids))
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1512,6 +1532,7 @@ class TestController extends Controller
                      ->whereNotIn('id',explode(",",$request->question_ids))
                     ->where('language',$request->language)
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1581,6 +1602,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','multiple_choice')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1592,6 +1614,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','multiple_answer')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1603,6 +1626,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','digit_numeric')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1614,6 +1638,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','passage')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1625,6 +1650,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','reasoning_subjective')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1636,6 +1662,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','true_false')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1647,6 +1674,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','fill_in_the_blank')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1662,6 +1690,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','multiple_choice')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1673,6 +1702,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','multiple_answer')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1684,6 +1714,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','digit_numeric')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1695,6 +1726,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','passage')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1706,6 +1738,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','reasoning_subjective')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1717,6 +1750,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','true_false')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1728,6 +1762,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','fill_in_the_blank')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1754,6 +1789,7 @@ class TestController extends Controller
                     ->where('test_level_id',$request->test_level)
                     ->where('exam_category_id',$request->exam_category)
                     ->where('language',$request->language)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1768,6 +1804,7 @@ class TestController extends Controller
                     ->where('test_level_id',$request->test_level)
                     ->where('exam_category_id',$request->exam_category)
                     ->where('language',$request->language)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1782,6 +1819,7 @@ class TestController extends Controller
                     ->where('test_level_id',$request->test_level)
                     ->where('exam_category_id',$request->exam_category)
                     ->where('language',$request->language)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1796,6 +1834,7 @@ class TestController extends Controller
                     ->where('test_level_id',$request->test_level)
                     ->where('exam_category_id',$request->exam_category)
                     ->where('language',$request->language)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1810,6 +1849,7 @@ class TestController extends Controller
                     ->where('test_level_id',$request->test_level)
                     ->where('exam_category_id',$request->exam_category)
                     ->where('language',$request->language)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1824,6 +1864,7 @@ class TestController extends Controller
                     ->where('test_level_id',$request->test_level)
                     ->where('exam_category_id',$request->exam_category)
                     ->where('language',$request->language)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1838,6 +1879,7 @@ class TestController extends Controller
                     ->where('exam_category_id',$request->exam_category)
                     ->where('test_level_id',$request->test_level)
                     ->where('language',$request->language)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -1926,6 +1968,7 @@ class TestController extends Controller
                     ->where('subject_id',$request->subject)
                     ->where('questionlanguage',$request->testlanguage)
                     ->where('test_level_id',$request->testlevel)
+                    ->where('is_current_version',1)
                     ->where('disabled','no')
                     ->when($paper_type == 'previous_year',function($query) use($previous_year){
                         return $query->where('has_year','yes')->where('year',$previous_year);
@@ -1940,6 +1983,7 @@ class TestController extends Controller
                     ->where('questionlanguage',$request->testlanguage)
                     ->where('test_level_id',$request->testlevel)
                     ->where('disabled','no')
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'previous_year',function($query) use($previous_year){
                         return $query->where('has_year','yes')->where('year',$previous_year);
                     })->get();
@@ -1991,6 +2035,7 @@ class TestController extends Controller
                         return $query1->where('subject_id',$id);
                     })->where('questionlanguage',$request->testlanguage)
                     ->where('test_level_id',$request->testlevel)
+                    ->where('is_current_version',1)
                     ->where('disabled','no')
                     ->get();
                 } else {
@@ -2005,6 +2050,7 @@ class TestController extends Controller
                     })->where('questionlanguage',$request->testlanguage)
                     ->where('test_level_id',$request->testlevel)
                     ->where('disabled','no')
+                    ->where('is_current_version',1)
                     ->get();
                 }
                 return response()->json([
@@ -2053,6 +2099,7 @@ class TestController extends Controller
                     })->where('questionlanguage',$request->testlanguage)
                     ->where('test_level_id',$request->testlevel)
                     ->where('disabled','no')
+                    ->where('is_current_version',1)
                     ->get();
                 } else {
                     $board = Board::findOrFail($request->board);
@@ -2066,6 +2113,7 @@ class TestController extends Controller
                     })->where('questionlanguage',$request->testlanguage)
                     ->where('test_level_id',$request->testlevel)
                     ->where('disabled','no')
+                    ->where('is_current_version',1)
                     ->get();
                 }
                 return response()->json([
@@ -2114,6 +2162,7 @@ class TestController extends Controller
                     ->where('questionlanguage',$request->testlanguage)
                     ->where('test_level_id',$request->testlevel)
                     ->where('disabled','no')
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'previous_year',function($query) use($previous_year){
                         return $query->where('has_year','yes')->where('year',$previous_year);
                     })->get();
@@ -2130,6 +2179,7 @@ class TestController extends Controller
                     ->where('questionlanguage',$request->testlanguage)
                     ->where('test_level_id',$request->testlevel)
                     ->where('disabled','no')
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'previous_year',function($query) use($previous_year){
                         return $query->where('has_year','yes')->where('year',$previous_year);
                     })->get();
@@ -2262,6 +2312,7 @@ class TestController extends Controller
                 ->where('questionlanguage',$request->testlanguage)
                 ->where('test_level_id',$request->testlevel)
                 ->where('disabled','no')
+                ->where('is_current_version',1)
                 ->when($paper_type == 'previous_year',function($query) use($previous_year){
                     return $query->where('has_year','yes')->where('year',$previous_year);
                 })->get();
@@ -2310,6 +2361,7 @@ class TestController extends Controller
                     $all_prev_year_questions = Question::where('course_id',$course->id)
                     ->where('semester_id',$semester->id)
                     ->where('subject_id',$subject->id)
+                    ->where('is_current_version',1)
                     ->where('has_year','yes')
                     ->pluck('year')
                     ->toArray();
@@ -2320,6 +2372,7 @@ class TestController extends Controller
                     $all_prev_year_questions = Question::where('board_id',$board->id)
                     ->where('grade_id',$grade->id)
                     ->where('subject_id',$subject->id)
+                    ->where('is_current_version',1)
                     ->where('has_year','yes')
                     ->pluck('year')
                     ->toArray();
@@ -2334,6 +2387,7 @@ class TestController extends Controller
                     }
                     $all_competitive_topic_ids = array_unique(Arr::flatten($allChilds));
                     $all_prev_year_questions = Question::when(!empty($all_competitive_topic_ids), function($query) use($all_competitive_topic_ids) {                         return $query->whereIn('competitive_topic_id', $all_competitive_topic_ids);                     })
+                    ->where('is_current_version',1)
                     ->where('has_year','yes')
                     ->pluck('year')
                     ->toArray();
@@ -2389,6 +2443,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','multiple_choice')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -2408,6 +2463,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','multiple_answer')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -2427,6 +2483,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','digit_numeric')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -2445,6 +2502,7 @@ class TestController extends Controller
                     ->where('semester_id',$semester->id)
                     ->where('subject_id',$subject->id)
                     ->where('question_type','passage')
+                    ->where('is_current_version',1)
                     ->where('test_level_id',$request->test_level)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
@@ -2465,6 +2523,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','reasoning_subjective')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -2485,6 +2544,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','true_false')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -2504,6 +2564,7 @@ class TestController extends Controller
                     ->where('subject_id',$subject->id)
                     ->where('question_type','fill_in_the_blank')
                     ->where('test_level_id',$request->test_level)
+                    ->where('is_current_version',1)
                     ->when($paper_type == 'normal',function($query){
                         return $query->where('has_year','no');
                     })
@@ -2523,6 +2584,7 @@ class TestController extends Controller
                     $grade = Grade::findOrFail($request->grade);
                     $subject = Subject::findOrFail($request->subject);
                     $mcq_questions = Question::where('board_id',$board->id)
+                    ->where('is_current_version',1)
                     ->where('grade_id',$grade->id)
                     ->where('subject_id',$subject->id)
                     ->where('question_type','multiple_choice')
@@ -2542,6 +2604,7 @@ class TestController extends Controller
                     })
                     ->get();
                     $mca_questions = Question::where('board_id',$board->id)
+                    ->where('is_current_version',1)
                     ->where('grade_id',$grade->id)
                     ->where('subject_id',$subject->id)
                     ->where('question_type','multiple_answer')
@@ -2561,6 +2624,7 @@ class TestController extends Controller
                     })
                     ->get();
                     $digit_numeric_questions = Question::where('board_id',$board->id)
+                    ->where('is_current_version',1)
                     ->where('grade_id',$grade->id)
                     ->where('subject_id',$subject->id)
                     ->where('question_type','digit_numeric')
@@ -2580,6 +2644,7 @@ class TestController extends Controller
                     })
                     ->get();
                     $passage_questions = Question::where('board_id',$board->id)
+                    ->where('is_current_version',1)
                     ->where('grade_id',$grade->id)
                     ->where('subject_id',$subject->id)
                     ->where('question_type','passage')
@@ -2599,6 +2664,7 @@ class TestController extends Controller
                     })
                     ->get();
                     $reasoningsubjective_questions = Question::where('board_id',$board->id)
+                    ->where('is_current_version',1)
                     ->where('grade_id',$grade->id)
                     ->where('subject_id',$subject->id)
                     ->where('question_type','reasoning_subjective')
@@ -2618,6 +2684,7 @@ class TestController extends Controller
                     })
                     ->get();
                     $truefalse_questions = Question::where('board_id',$board->id)
+                    ->where('is_current_version',1)
                     ->where('grade_id',$grade->id)
                     ->where('subject_id',$subject->id)
                     ->where('question_type','true_false')
@@ -2637,6 +2704,7 @@ class TestController extends Controller
                     })
                     ->get();
                     $fill_in_the_blank_questions = Question::where('board_id',$board->id)
+                    ->where('is_current_version',1)
                     ->where('grade_id',$grade->id)
                     ->where('subject_id',$subject->id)
                     ->where('question_type','fill_in_the_blank')
@@ -2671,6 +2739,7 @@ class TestController extends Controller
                         return $query->whereIn('competitive_topic_id', $all_competitive_topic_ids);
                     })
                     ->where('question_type','multiple_choice')
+                    ->where('is_current_version',1)
                     ->where('test_level_id',$request->test_level)
                     ->where('exam_category_id',$request->exam_category)
                     ->where('language',$request->language)
@@ -2691,6 +2760,7 @@ class TestController extends Controller
                     $mca_questions = Question::when(!empty($all_competitive_topic_ids), function($query) use($all_competitive_topic_ids) {
                         return $query->whereIn('competitive_topic_id', $all_competitive_topic_ids);
                     })
+                    ->where('is_current_version',1)
                     ->where('question_type','multiple_answer')
                     ->where('language',$request->language)
                     ->where('test_level_id',$request->test_level)
@@ -2712,6 +2782,7 @@ class TestController extends Controller
                     $digit_numeric_questions = Question::when(!empty($all_competitive_topic_ids), function($query) use($all_competitive_topic_ids) {
                         return $query->whereIn('competitive_topic_id', $all_competitive_topic_ids);
                     })
+                    ->where('is_current_version',1)
                     ->where('question_type','digit_numeric')
                     ->where('language',$request->language)
                     ->where('exam_category_id',$request->exam_category)
@@ -2733,6 +2804,7 @@ class TestController extends Controller
                     $passage_questions = Question::when(!empty($all_competitive_topic_ids), function($query) use($all_competitive_topic_ids) {
                         return $query->whereIn('competitive_topic_id', $all_competitive_topic_ids);
                     })
+                    ->where('is_current_version',1)
                     ->where('question_type','passage')
                     ->where('language',$request->language)
                     ->where('exam_category_id',$request->exam_category)
@@ -2754,6 +2826,7 @@ class TestController extends Controller
                     $reasoningsubjective_questions = Question::when(!empty($all_competitive_topic_ids), function($query) use($all_competitive_topic_ids) {
                         return $query->whereIn('competitive_topic_id', $all_competitive_topic_ids);
                     })
+                    ->where('is_current_version',1)
                     ->where('question_type','reasoning_subjective')
                     ->where('language',$request->language)
                     ->where('test_level_id',$request->test_level)
@@ -2775,6 +2848,7 @@ class TestController extends Controller
                     $truefalse_questions = Question::when(!empty($all_competitive_topic_ids), function($query) use($all_competitive_topic_ids) {
                         return $query->whereIn('competitive_topic_id', $all_competitive_topic_ids);
                     })
+                    ->where('is_current_version',1)
                     ->where('question_type','true_false')
                     ->where('exam_category_id',$request->exam_category)
                     ->where('test_level_id',$request->test_level)
@@ -2796,6 +2870,7 @@ class TestController extends Controller
                     $fill_in_the_blank_questions = Question::when(!empty($all_competitive_topic_ids), function($query) use($all_competitive_topic_ids) {
                         return $query->whereIn('competitive_topic_id', $all_competitive_topic_ids);
                     })
+                    ->where('is_current_version',1)
                     ->where('question_type','fill_in_the_blank')
                     ->where('language',$request->language)
                     ->where('exam_category_id',$request->exam_category)
@@ -2861,6 +2936,7 @@ class TestController extends Controller
                 ->where('questionlanguage',$request->testlanguage)
                 ->where('test_level_id',$request->testlevel)
                 ->where('disabled','no')
+                ->where('is_current_version',1)
                 ->get();
                 return response()->json([
                     'msgCode' => '200',
@@ -3024,6 +3100,7 @@ class TestController extends Controller
                     $semester = Semester::findOrFail($request->semester);
                     if($question_generated_by == 'manual') {
                         $questions = Question::where('exam_type',$exam_type)
+                        ->where('is_current_version',1)
                         ->where("university_id",$university->id)
                         ->where("course_id",$course->id)
                         ->where("semester_id",$semester->id)
@@ -3078,6 +3155,7 @@ class TestController extends Controller
                                 ->where('question_type',$request->question_type)
                                 ->where('disabled','no')
                                 ->where('has_year','no')
+                                ->where('is_current_version',1)
                                 ->when($question_selected_ids,function($query) use($question_selected_ids){
                                     return $query->whereNotIn('id',$question_selected_ids);
                                 })
@@ -3097,6 +3175,7 @@ class TestController extends Controller
                                 ->where('disabled','no')
                                 ->where('has_year','yes')
                                 ->where('year',$question_type_normal_or_year)
+                                ->where('is_current_version',1)
                                 //->limit($question_count)
                                 ->when($question_selected_ids,function($query) use($question_selected_ids){
                                     return $query->whereNotIn('id',$question_selected_ids);
@@ -3116,6 +3195,7 @@ class TestController extends Controller
                                     ->where('question_type',$request->question_type)
                                     ->where('disabled','no')
                                     ->where('has_year','no')
+                                    ->where('is_current_version',1)
                                     //->limit($question_count)
                                     ->when($question_selected_ids,function($query) use($question_selected_ids){
                                         return $query->whereNotIn('id',$question_selected_ids);
@@ -3133,6 +3213,7 @@ class TestController extends Controller
                                     ->where('question_type',$request->question_type)
                                     ->where('disabled','no')
                                     ->where('has_year','yes')
+                                    ->where('is_current_version',1)
                                     ->where('year',$question_type_normal_or_year)
                                     //->limit($question_count)
                                     ->when($question_selected_ids,function($query) use($question_selected_ids){
@@ -3161,6 +3242,7 @@ class TestController extends Controller
                         ->where('language',$language)
                         ->where('test_level_id',$test_level->id)
                         ->where('question_type',$request->question_type)
+                        ->where('is_current_version',1)
                         ->where('disabled','no')
                         ->when($paper_type == 'normal',function($query){
                             return $query->where('has_year','no');
@@ -3200,6 +3282,7 @@ class TestController extends Controller
                                 ->where('question_type',$request->question_type)
                                 ->where('disabled','no')
                                 ->where('has_year','no')
+                                ->where('is_current_version',1)
                                 //->limit($question_count)
                                 ->when($question_selected_ids,function($query) use($question_selected_ids){
                                     return $query->whereNotIn('id',$question_selected_ids);
@@ -3218,6 +3301,7 @@ class TestController extends Controller
                                 ->where('disabled','no')
                                 ->where('has_year','yes')
                                 ->where('year',$question_type_normal_or_year)
+                                ->where('is_current_version',1)
                                 //->limit($question_count)
                                 ->when($question_selected_ids,function($query) use($question_selected_ids){
                                     return $query->whereNotIn('id',$question_selected_ids);
@@ -3236,6 +3320,7 @@ class TestController extends Controller
                                     ->where('question_type',$request->question_type)
                                     ->where('disabled','no')
                                     ->where('has_year','no')
+                                    ->where('is_current_version',1)
                                     //->limit($question_count)
                                     ->when($question_selected_ids,function($query) use($question_selected_ids){
                                         return $query->whereNotIn('id',$question_selected_ids);
@@ -3253,6 +3338,7 @@ class TestController extends Controller
                                     ->where('disabled','no')
                                     ->where('has_year','yes')
                                     ->where('year',$question_type_normal_or_year)
+                                    ->where('is_current_version',1)
                                     //->limit($question_count)
                                     ->when($question_selected_ids,function($query) use($question_selected_ids){
                                         return $query->whereNotIn('id',$question_selected_ids);
@@ -3291,6 +3377,7 @@ class TestController extends Controller
                         ->where('question_type',$request->question_type)
                         ->where('exam_category_id',$request->exam_category)
                         ->where('disabled','no')
+                        ->where('is_current_version',1)
                         ->when($paper_type == 'normal',function($query){
                             return $query->where('has_year','no');
                         })
@@ -3331,6 +3418,7 @@ class TestController extends Controller
                                  ->where('exam_category_id',$request->exam_category)
                                 ->where('disabled','no')
                                 ->where('has_year','no')
+                                ->where('is_current_version',1)
                                 //->limit($question_count)
                                 ->when($question_selected_ids,function($query) use($question_selected_ids){
                                     return $query->whereNotIn('id',$question_selected_ids);
@@ -3371,6 +3459,7 @@ class TestController extends Controller
                                     ->where('disabled','no')
                                     ->where('has_year','no')
                                      ->where('exam_category_id',$request->exam_category)
+                                     ->where('is_current_version',1)
                                     //->limit($question_count)
                                     ->when($question_selected_ids,function($query) use($question_selected_ids){
                                         return $query->whereNotIn('id',$question_selected_ids);
@@ -3390,6 +3479,7 @@ class TestController extends Controller
                                     ->where('has_year','yes')
                                      ->where('exam_category_id',$request->exam_category)
                                     ->where('year',$question_type_normal_or_year)
+                                    ->where('is_current_version',1)
                                     //->limit($question_count)
                                     ->when($question_selected_ids,function($query) use($question_selected_ids){
                                         return $query->whereNotIn('id',$question_selected_ids);
@@ -3470,6 +3560,7 @@ class TestController extends Controller
                         ->where('test_level_id',$test_level->id)
                         ->where('question_type',$request->question_type)
                         ->where('disabled','no')
+                        ->where('is_current_version',1)
                         ->when($paper_type == 'normal',function($query){
                             return $query->where('has_year','no');
                         })
@@ -3506,6 +3597,7 @@ class TestController extends Controller
                                 ->where('question_type',$request->question_type)
                                 ->where('disabled','no')
                                 ->where('has_year','no')
+                                ->where('is_current_version',1)
                                 ->limit($question_count)
                                 ->inRandomOrder()
                                 ->get();
@@ -3521,6 +3613,7 @@ class TestController extends Controller
                                 ->where('question_type',$request->question_type)
                                 ->where('disabled','no')
                                 ->where('has_year','yes')
+                                ->where('is_current_version',1)
                                 ->where('year',$question_type_normal_or_year)
                                 ->limit($question_count)
                                 ->inRandomOrder()
@@ -3538,6 +3631,7 @@ class TestController extends Controller
                                     ->where('question_type',$request->question_type)
                                     ->where('disabled','no')
                                     ->where('has_year','no')
+                                    ->where('is_current_version',1)
                                     ->limit($question_count)
                                     ->inRandomOrder()
                                     ->get();
@@ -3552,6 +3646,7 @@ class TestController extends Controller
                                     ->where('question_type',$request->question_type)
                                     ->where('disabled','no')
                                     ->where('has_year','yes')
+                                    ->where('is_current_version',1)
                                     ->where('year',$question_type_normal_or_year)
                                     ->limit($question_count)
                                     ->inRandomOrder()
@@ -3578,6 +3673,7 @@ class TestController extends Controller
                         ->where('test_level_id',$test_level->id)
                         ->where('question_type',$request->question_type)
                         ->where('disabled','no')
+                        ->where('is_current_version',1)
                         ->when($paper_type == 'normal',function($query){
                             return $query->where('has_year','no');
                         })
@@ -3613,6 +3709,7 @@ class TestController extends Controller
                                 ->where('question_type',$request->question_type)
                                 ->where('disabled','no')
                                 ->where('has_year','no')
+                                ->where('is_current_version',1)
                                 ->limit($question_count)
                                 ->inRandomOrder()
                                 ->get();
@@ -3627,6 +3724,7 @@ class TestController extends Controller
                                 ->where('question_type',$request->question_type)
                                 ->where('disabled','no')
                                 ->where('has_year','yes')
+                                ->where('is_current_version',1)
                                 ->where('year',$question_type_normal_or_year)
                                 ->limit($question_count)
                                 ->inRandomOrder()
@@ -3643,6 +3741,7 @@ class TestController extends Controller
                                     ->where('question_type',$request->question_type)
                                     ->where('disabled','no')
                                     ->where('has_year','no')
+                                    ->where('is_current_version',1)
                                     ->limit($question_count)
                                     ->inRandomOrder()
                                     ->get();
@@ -3656,6 +3755,7 @@ class TestController extends Controller
                                     ->where('question_type',$request->question_type)
                                     ->where('disabled','no')
                                     ->where('has_year','yes')
+                                    ->where('is_current_version',1)
                                     ->where('year',$question_type_normal_or_year)
                                     ->limit($question_count)
                                     ->inRandomOrder()
@@ -3692,6 +3792,7 @@ class TestController extends Controller
                         ->where('question_type',$request->question_type)
                         ->where('exam_category_id',$request->exam_category)
                         ->where('disabled','no')
+                        ->where('is_current_version',1)
                         ->when($paper_type == 'normal',function($query){
                             return $query->where('has_year','no');
                         })
@@ -3729,6 +3830,7 @@ class TestController extends Controller
                                  ->where('exam_category_id',$request->exam_category)
                                 ->where('disabled','no')
                                 ->where('has_year','no')
+                                ->where('is_current_version',1)
                                 ->limit($question_count)
                                 ->inRandomOrder()
                                 ->get();
@@ -3746,6 +3848,7 @@ class TestController extends Controller
                                 ->where('has_year','yes')
                                  ->where('exam_category_id',$request->exam_category)
                                 ->where('year',$question_type_normal_or_year)
+                                ->where('is_current_version',1)
                                 ->limit($question_count)
                                 ->inRandomOrder()
                                 ->get();
@@ -3763,6 +3866,7 @@ class TestController extends Controller
                                     ->where('disabled','no')
                                     ->where('has_year','no')
                                      ->where('exam_category_id',$request->exam_category)
+                                     ->where('is_current_version',1)
                                     ->limit($question_count)
                                     ->inRandomOrder()
                                     ->get();
@@ -3779,6 +3883,7 @@ class TestController extends Controller
                                     ->where('has_year','yes')
                                      ->where('exam_category_id',$request->exam_category)
                                     ->where('year',$question_type_normal_or_year)
+                                    ->where('is_current_version',1)
                                     ->limit($question_count)
                                     ->inRandomOrder()
                                     ->get();

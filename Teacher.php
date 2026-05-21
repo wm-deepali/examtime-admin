@@ -9,7 +9,7 @@ class Teacher extends Authenticatable
     protected $hidden = [
         'password',
     ];
-    protected $fillable= [
+    protected $fillable = [
         'teacher_type',
         'language',
         'exam_type',
@@ -109,7 +109,7 @@ class Teacher extends Authenticatable
     {
         return $this->hasMany('App\TeacherDetail');
     }
-    
+
     public function teacher_documents()
     {
         return $this->hasMany('App\TeacherDocument');
@@ -131,27 +131,27 @@ class Teacher extends Authenticatable
 
     public function generated_student_tests()
     {
-        return $this->hasMany('App\StudentTest')->where('result_status','generated');
+        return $this->hasMany('App\StudentTest')->where('result_status', 'generated');
     }
 
     public function pending_student_tests()
     {
-        return $this->hasMany('App\StudentTest')->where('result_status','pending');
+        return $this->hasMany('App\StudentTest')->where('result_status', 'pending');
     }
 
     public function academic_student_tests()
     {
-        return $this->hasMany('App\StudentTest')->where('exam_type','board_wise');
+        return $this->hasMany('App\StudentTest')->where('exam_type', 'board_wise');
     }
 
     public function university_student_tests()
     {
-        return $this->hasMany('App\StudentTest')->where('exam_type','course_wise');
+        return $this->hasMany('App\StudentTest')->where('exam_type', 'course_wise');
     }
 
     public function competitive_student_tests()
     {
-        return $this->hasMany('App\StudentTest')->where('exam_type','category_wise');
+        return $this->hasMany('App\StudentTest')->where('exam_type', 'category_wise');
     }
 
     public function getFullNameAttribute()
@@ -174,29 +174,31 @@ class Teacher extends Authenticatable
     }
     public function student_teacher_interview()
     {
-        return $this->hasMany('App\InterviewScheduleDetailTeacher','teacher_id','id');
+        return $this->hasMany('App\InterviewScheduleDetailTeacher', 'teacher_id', 'id');
     }
 
     public function questions()
     {
-        return $this->hasMany('App\Question');
+        return $this->hasMany(Question::class)
+            ->where('is_current_version', 1);
     }
-    public function rating(){
-       return $this->hasMany(TeacherOnCallReview::class, 'teacher_id');
+    public function rating()
+    {
+        return $this->hasMany(TeacherOnCallReview::class, 'teacher_id');
     }
     public function type()
-{
-    return $this->belongsTo('App\TeacherType', 'teacher_type', 'id');
-}
+    {
+        return $this->belongsTo('App\TeacherType', 'teacher_type', 'id');
+    }
 
-public function interviewMarks()
-{
-    return $this->hasMany(\App\Models\InterviewTeacherMark::class);
-}
+    public function interviewMarks()
+    {
+        return $this->hasMany(\App\Models\InterviewTeacherMark::class);
+    }
 
-public function interviewPayments()
-{
-    return $this->hasMany(\App\InterviewTeacherPayment::class, 'teacher_id');
-}
+    public function interviewPayments()
+    {
+        return $this->hasMany(\App\InterviewTeacherPayment::class, 'teacher_id');
+    }
 
 }

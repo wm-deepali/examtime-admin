@@ -168,6 +168,7 @@ class TransactionSummaryController extends Controller
                 $month = $request->month;
                 $year = $request->year;
                 $datas = Question::latest()
+                ->where('is_current_version',1)
                 ->whereNotNull('teacher_id')
                 ->when($id, function ($query, $id) {
                     return $query->where('teacher_id', decrypt($id));
@@ -190,7 +191,7 @@ class TransactionSummaryController extends Controller
                     'datas' => $datas,
                 ]);
             } else {
-                $datas = Question::latest()->whereNotNull('teacher_id')->when($id, function ($query, $id) {
+                $datas = Question::where('is_current_version',1)->latest()->whereNotNull('teacher_id')->when($id, function ($query, $id) {
                     $data = decrypt($id);
                     $month = $data['m'];
                     $year = $data['y'];

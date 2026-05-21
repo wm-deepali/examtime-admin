@@ -47,7 +47,7 @@ class PayoutController extends Controller
         $teacherIds = $teachers->pluck('id');
 
         // QUESTIONS
-        $questions = \App\Question::selectRaw('teacher_id, SUM(payable_amount) as total')
+        $questions = \App\Question::where('is_current_version',1)->selectRaw('teacher_id, SUM(payable_amount) as total')
             ->whereIn('teacher_id', $teacherIds)
             ->where('is_approved','yes')
             ->where('payment_status','pending')
@@ -178,7 +178,7 @@ $teachers->setCollection($collection);
         // =========================
         // QUESTION
         // =========================
-        $questions = Question::where('teacher_id', $teacher_id)
+        $questions = Question::where('is_current_version',1)->where('teacher_id', $teacher_id)
             ->where('payment_status', 'pending')
             ->whereBetween('created_at', [$startOfPreviousMonth, $endOfPreviousMonth])
             ->sum('payable_amount');
@@ -286,12 +286,12 @@ $teachers->setCollection($collection);
     try {
 
         // ================= QUESTIONS =================
-        $questions = Question::where('teacher_id', $teacherId)
+        $questions = Question::where('is_current_version',1)->where('teacher_id', $teacherId)
             ->where('payment_status', 'pending')
             ->whereBetween('created_at', [$startOfPreviousMonth, $endOfPreviousMonth])
             ->pluck('id');
 
-        Question::whereIn('id', $questions)->update([
+        Question::where('is_current_version',1)->whereIn('id', $questions)->update([
             'payment_status' => 'paid',
             'payment_mode' => $request->payment_method,
             'payment_release_date' => now(),
@@ -393,7 +393,7 @@ $teachers->setCollection($collection);
         $end   = Carbon::now();
 
         // ================= QUESTIONS =================
-        $questions = Question::where('teacher_id', $teacher_id)
+        $questions = Question::where('is_current_version',1)->where('teacher_id', $teacher_id)
             ->where('payment_status','pending')
             ->whereBetween('created_at', [$start, $end])
             ->get();
@@ -497,7 +497,7 @@ public function fetchPendingSummary($teacher_id)
         $end   = Carbon::now()->subMonth()->endOfMonth();
 
         // ================= QUESTIONS =================
-        $questions = Question::where('teacher_id', $teacher_id)
+        $questions = Question::where('is_current_version',1)->where('teacher_id', $teacher_id)
             ->where('payment_status','pending')
             ->whereBetween('created_at', [$start, $end])
             ->get();
@@ -557,7 +557,7 @@ public function fetchPendingSummary($teacher_id)
                 $teacher = $request->teacher;
                 $month = $request->month;
                 $year = $request->year;
-                $datas = Question::latest()
+                $datas = Question::where('is_current_version',1)->latest()
                 ->whereNotNull('teacher_id')
                 ->when($id, function ($query, $id) {
                     return $query->where('teacher_id', decrypt($id));
@@ -580,7 +580,7 @@ public function fetchPendingSummary($teacher_id)
                     'datas' => $datas,
                 ]);
             } else {
-                $datas = Question::latest()->whereNotNull('teacher_id')->when($id, function ($query, $id) {
+                $datas = Question::where('is_current_version',1)->latest()->whereNotNull('teacher_id')->when($id, function ($query, $id) {
                     $data = decrypt($id);
                     $month = $data['m'];
                     $year = $data['y'];
