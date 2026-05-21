@@ -27,20 +27,20 @@ class TestSeriesController extends Controller
     public function index(Request $request)
     {
         $test_series = TestSeries::latest()->paginate(10);
-        if($request->ajax()) {
+        if ($request->ajax()) {
             return view('admin.test-series.ajax.manage-test-series')->with([
                 'test_series' => $test_series,
             ]);
         } else {
             return view('admin.test-series.manage-test-series')->with([
                 'test_series' => $test_series,
-            ]); 
+            ]);
         }
-    } 
+    }
 
     public function create()
     {
-        $test_levels = TestLevel::where('exam_type','category_wise')->get();
+        $test_levels = TestLevel::where('exam_type', 'category_wise')->get();
         $competitive_commissions = CompetitiveCommission::all();
         return view('admin.test-series.add-test-series')->with([
             'test_levels' => $test_levels,
@@ -66,20 +66,20 @@ class TestSeriesController extends Controller
             'cost_after_discount' => 'required|gte:0',
             'validity' => 'required|gt:0',
             'show_as_popular' => 'required',
-            'total_number_of_tests'=>'required|gt:0|same:sum_of_tests',
+            'total_number_of_tests' => 'required|gt:0|same:sum_of_tests',
             'number_of_attempt_allowed' => 'required|gt:0',
             'reshuffle_allowed' => 'required',
             'status' => 'required',
-            'image' => ['required','image','mimes:jpg,png,jpeg,gif,webp,png'],
+            'image' => ['required', 'image', 'mimes:jpg,png,jpeg,gif,webp,png'],
             // 'vide' => 'nullable',
             'description' => 'required',
             'sum_of_tests' => 'required',
             'display_student_count' => 'nullable|integer|min:0',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             DB::beginTransaction();
             try {
-                $data=array(
+                $data = array(
                     'language' => $request->language,
                     'competitive_commission_id' => $request->competitive_commission,
                     'exam_category_id' => $request->exam_category,
@@ -101,25 +101,25 @@ class TestSeriesController extends Controller
                     'display_student_count' => $request->display_student_count,
                     'video' => $request->video,
                 );
-                if($request->hasFile('image')) {
+                if ($request->hasFile('image')) {
                     $data['image'] = $this->convertToWebp($request->image); //$request->image->store('test-series');
                 }
                 $test_series = TestSeries::create($data);
                 $test_level_types = json_decode($request->test_level_types);
                 $test_series->update([
-                    'test_series_code' => 'PCK'.$test_series->id,
+                    'test_series_code' => 'PCK' . $test_series->id,
                     'data_details' => $test_level_types,
                 ]);
 
-                foreach($test_level_types as $test_level_type) {
+                foreach ($test_level_types as $test_level_type) {
                     $test_level_id = $test_level_type->test_level_id;
                     $number_of_test = $test_level_type->number_of_test;
                     $test_level_test_generated_by = $test_level_type->test_level_test_generated_by;
                     $tests = $test_level_type->tests;
-                    if(count($tests) == $number_of_test) {
-                        for($i=0;$i<count($tests);$i++) {
-                            $test = Test::where('id',$tests[$i])->where('disabled','no')->firstOrFail();
-                            if($test_level_id == 'previous_year') {
+                    if (count($tests) == $number_of_test) {
+                        for ($i = 0; $i < count($tests); $i++) {
+                            $test = Test::where('id', $tests[$i])->where('is_current_version', 1)->where('disabled', 'no')->firstOrFail();
+                            if ($test_level_id == 'previous_year') {
                                 TestSeriesDetail::create([
                                     'test_series_id' => $test_series->id,
                                     'test_level_id' => $test->test_level_id,
@@ -140,7 +140,7 @@ class TestSeriesController extends Controller
                         DB::rollback();
                         return response()->json([
                             'success' => false,
-                            'msgText'=>'Selected Test Not Equal to number of tests',
+                            'msgText' => 'Selected Test Not Equal to number of tests',
                         ]);
                     }
                 }
@@ -148,7 +148,7 @@ class TestSeriesController extends Controller
                 return response()->json([
                     'success' => true,
                 ]);
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 DB::rollback();
                 return response()->json([
                     'msgCode' => '400',
@@ -158,7 +158,7 @@ class TestSeriesController extends Controller
         } else {
             return response()->json([
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
@@ -167,15 +167,15 @@ class TestSeriesController extends Controller
     {
         try {
             $test_series = TestSeries::findOrFail($id);
-            $test_series_details = TestSeriesDetail::where('test_series_id',$id)->get();
-            $data_details = json_decode($test_series->data_details,true);
+            $test_series_details = TestSeriesDetail::where('test_series_id', $id)->get();
+            $data_details = json_decode($test_series->data_details, true);
             return view('admin.test-series.view-test-series')->with([
                 'test_series' => $test_series,
                 'test_series_details' => $test_series_details,
                 'data_details' => $data_details,
             ]);
-        } catch(\Exception $ex) {
-            return redirect(route('admin.manage-test-series.index'))->with('error',$ex->getMessage());
+        } catch (\Exception $ex) {
+            return redirect(route('admin.manage-test-series.index'))->with('error', $ex->getMessage());
         }
     }
 
@@ -184,10 +184,10 @@ class TestSeriesController extends Controller
         try {
             $test_series = TestSeries::findOrFail($id);
             $competitive_commissions = CompetitiveCommission::all();
-            $exam_categories = ExamCategory::whereNull('parent_id')->where('competitive_commission_id',$test_series->competitive_commission_id)->get();
-            $test_series_categories = TestSeriesCategory::where('exam_category_id',$test_series->exam_category->id)->get();
-            $test_levels = TestLevel::where('exam_type','category_wise')->get();
-            $data_details = json_decode($test_series->data_details,true);
+            $exam_categories = ExamCategory::whereNull('parent_id')->where('competitive_commission_id', $test_series->competitive_commission_id)->get();
+            $test_series_categories = TestSeriesCategory::where('exam_category_id', $test_series->exam_category->id)->get();
+            $test_levels = TestLevel::where('exam_type', 'category_wise')->get();
+            $data_details = json_decode($test_series->data_details, true);
             return view('admin.test-series.edit-test-series')->with([
                 'test_series' => $test_series,
                 'competitive_commissions' => $competitive_commissions,
@@ -210,9 +210,9 @@ class TestSeriesController extends Controller
             'language' => 'required',
             'competitive_commission' => 'required',
             'exam_category' => 'required',
-           // 'test_series_category' => 'required',
+            // 'test_series_category' => 'required',
             'name' => 'required',
-            'slug' => ['required',Rule::unique('test_series')->ignore($id),'max:250'],
+            'slug' => ['required', Rule::unique('test_series')->ignore($id), 'max:250'],
             'test_type' => 'required',
             'cost' => 'required|gte:0',
             'discount' => 'required|gte:0',
@@ -223,17 +223,17 @@ class TestSeriesController extends Controller
             'number_of_attempt_allowed' => 'required|gt:0',
             'reshuffle_allowed' => 'required',
             'status' => 'required',
-            'image' => ['nullable','image','mimes:jpg,png,jpeg,gif,webp,png'],
+            'image' => ['nullable', 'image', 'mimes:jpg,png,jpeg,gif,webp,png'],
             'video' => 'nullable',
             'description' => 'required',
             'sum_of_tests' => 'required',
             'display_student_count' => 'nullable|integer|min:0',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             DB::beginTransaction();
             try {
                 $test_series = TestSeries::findOrFail($id);
-                $data=array(
+                $data = array(
                     'language' => $request->language,
                     'competitive_commission_id' => $request->competitive_commission,
                     'exam_category_id' => $request->exam_category,
@@ -256,9 +256,9 @@ class TestSeriesController extends Controller
                     'display_student_count' => $request->display_student_count,
                     'disabled' => 'no',
                 );
-                if($request->hasFile('image')) {
+                if ($request->hasFile('image')) {
                     $data['image'] = $this->convertToWebp($request->image);//$request->image->store('test-series');
-                    if(isset($test_series->image) && Storage::exists($test_series->image)) {
+                    if (isset($test_series->image) && Storage::exists($test_series->image)) {
                         Storage::delete($test_series->image);
                     }
                 }
@@ -267,16 +267,16 @@ class TestSeriesController extends Controller
                 $test_series->update([
                     'data_details' => $test_level_types,
                 ]);
-                TestSeriesDetail::where('test_series_id',$test_series->id)->delete();
-                foreach($test_level_types as $test_level_type) {
+                TestSeriesDetail::where('test_series_id', $test_series->id)->delete();
+                foreach ($test_level_types as $test_level_type) {
                     $test_level_id = $test_level_type->test_level_id;
                     $number_of_test = $test_level_type->number_of_test;
                     $test_level_test_generated_by = $test_level_type->test_level_test_generated_by;
                     $tests = $test_level_type->tests;
-                    if(count($tests) == $number_of_test) {
-                        for($i=0;$i<count($tests);$i++) {
-                            $test = Test::where('id',$tests[$i])->where('disabled','no')->firstOrFail();
-                            if($test_level_id == 'previous_year') {
+                    if (count($tests) == $number_of_test) {
+                        for ($i = 0; $i < count($tests); $i++) {
+                            $test = Test::where('id', $tests[$i])->where('is_current_version', 1)->where('disabled', 'no')->firstOrFail();
+                            if ($test_level_id == 'previous_year') {
                                 TestSeriesDetail::create([
                                     'test_series_id' => $test_series->id,
                                     'test_level_id' => $test->test_level_id,
@@ -297,7 +297,7 @@ class TestSeriesController extends Controller
                         DB::rollback();
                         return response()->json([
                             'success' => false,
-                            'msgText'=>'Selected Test Not Equal to number of tests',
+                            'msgText' => 'Selected Test Not Equal to number of tests',
                         ]);
                     }
                 }
@@ -305,7 +305,7 @@ class TestSeriesController extends Controller
                 return response()->json([
                     'success' => true,
                 ]);
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 DB::rollback();
                 return response()->json([
                     'success' => false,
@@ -315,7 +315,7 @@ class TestSeriesController extends Controller
         } else {
             return response()->json([
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
@@ -326,13 +326,13 @@ class TestSeriesController extends Controller
         try {
             $test_series = TestSeries::findOrFail($id);
             $test_series->delete();
-            TestSeriesDetail::where('test_series_id',$test_series->id)->delete();
+            TestSeriesDetail::where('test_series_id', $test_series->id)->delete();
             DB::commit();
             return response()->json([
                 'success' => true,
                 'name' => $test_series->name,
             ]);
-        } catch(\Exception $ex) {
+        } catch (\Exception $ex) {
             DB::rollback();
             return response()->json([
                 'msgCode' => '400',
@@ -350,30 +350,31 @@ class TestSeriesController extends Controller
             'year' => 'nullable',
             'tests' => 'nullable',
         ]);
-        if($validator->passes()){
+        if ($validator->passes()) {
             try {
-                $exam_category= ExamCategory::findOrFail($request->exam_category);
-                $allchilds[]=$exam_category->getAllChildren()->pluck('id')->toArray();
-                $allchilds = Arr::prepend($allchilds,$exam_category->id);
+                $exam_category = ExamCategory::findOrFail($request->exam_category);
+                $allchilds[] = $exam_category->getAllChildren()->pluck('id')->toArray();
+                $allchilds = Arr::prepend($allchilds, $exam_category->id);
                 $allchildcategories = Arr::flatten($allchilds);
-                $tests=Test::where('testlanguage',$request->test_language)
-                ->whereIn('exam_category_id',$allchildcategories)
-                ->when($request->test_level,function($query,$testlevel){
-                    $query->where('test_level_id',$testlevel);
-                })->when($request->year,function($query,$year){
-                    $query->where('year',$year);
-                })->when($request->tests,function($query,$tests){
-                    $query->whereNotIn('id',$tests);
-                })->where('exam_type','category_wise')
-                ->where('disabled','no')
-                ->get();
+                $tests = Test::where('testlanguage', $request->test_language)
+                    ->whereIn('exam_category_id', $allchildcategories)
+                    ->when($request->test_level, function ($query, $testlevel) {
+                        $query->where('test_level_id', $testlevel);
+                    })->when($request->year, function ($query, $year) {
+                        $query->where('year', $year);
+                    })->when($request->tests, function ($query, $tests) {
+                        $query->whereNotIn('id', $tests);
+                    })->where('exam_type', 'category_wise')
+                    ->where('disabled', 'no')
+                    ->where('is_current_version', 1)
+                    ->get();
                 return response()->json([
                     'success' => true,
                     'html' => view('admin.ajax.test-options')->with([
                         'tests' => $tests
                     ])->render(),
                 ]);
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 return response()->json([
                     'msgCode' => '400',
                     'msgText' => $ex->getMessage(),
@@ -381,8 +382,8 @@ class TestSeriesController extends Controller
             }
         } else {
             return response()->json([
-                'msgCode'=>'401',
-                'msgText'=>$validator->errors()->all(),
+                'msgCode' => '401',
+                'msgText' => $validator->errors()->all(),
             ]);
         }
     }
@@ -393,17 +394,18 @@ class TestSeriesController extends Controller
             'test_language' => 'required',
             'exam_category' => 'required',
         ]);
-        if($validator->passes()){
+        if ($validator->passes()) {
             try {
-                $exam_category= ExamCategory::findOrFail($request->exam_category);
-                $allchilds[]=$exam_category->getAllChildren()->pluck('id')->toArray();
-                $allchilds = Arr::prepend($allchilds,$exam_category->id);
+                $exam_category = ExamCategory::findOrFail($request->exam_category);
+                $allchilds[] = $exam_category->getAllChildren()->pluck('id')->toArray();
+                $allchilds = Arr::prepend($allchilds, $exam_category->id);
                 $allchildcategories = Arr::flatten($allchilds);
-                $tests=Test::where('testlanguage',$request->test_language)
-                ->whereIn('exam_category_id',$allchildcategories)
-                ->where('exam_type','category_wise')
-                ->where('disabled','no')
-                ->get();
+                $tests = Test::where('testlanguage', $request->test_language)
+                    ->whereIn('exam_category_id', $allchildcategories)
+                    ->where('exam_type', 'category_wise')
+                    ->where('disabled', 'no')
+                    ->where('is_current_version', 1)
+                    ->get();
                 $years = array_filter(array_unique($tests->pluck('year')->toArray()));
                 $test_levels = TestLevel::all();
                 return response()->json([
@@ -414,7 +416,7 @@ class TestSeriesController extends Controller
                         'test_levels' => $test_levels,
                     ])->render(),
                 ]);
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 return response()->json([
                     'success' => false,
                     'msgText' => $ex->getMessage(),
@@ -435,17 +437,18 @@ class TestSeriesController extends Controller
             'test_language' => 'required',
             'exam_category' => 'required',
         ]);
-        if($validator->passes()){
+        if ($validator->passes()) {
             try {
-                $exam_category= ExamCategory::findOrFail($request->exam_category);
-                $allchilds[]=$exam_category->getAllChildren()->pluck('id')->toArray();
-                $allchilds = Arr::prepend($allchilds,$exam_category->id);
+                $exam_category = ExamCategory::findOrFail($request->exam_category);
+                $allchilds[] = $exam_category->getAllChildren()->pluck('id')->toArray();
+                $allchilds = Arr::prepend($allchilds, $exam_category->id);
                 $allchildcategories = Arr::flatten($allchilds);
-                $tests=Test::where('testlanguage',$request->test_language)
-                ->whereIn('exam_category_id',$allchildcategories)
-                ->where('exam_type','category_wise')
-                ->where('disabled','no')
-                ->get();
+                $tests = Test::where('testlanguage', $request->test_language)
+                    ->whereIn('exam_category_id', $allchildcategories)
+                    ->where('exam_type', 'category_wise')
+                    ->where('disabled', 'no')
+                    ->where('is_current_version', 1)
+                    ->get();
                 $years = array_filter(array_unique($tests->pluck('year')->toArray()));
                 $test_levels = TestLevel::all();
                 return response()->json([
@@ -456,7 +459,7 @@ class TestSeriesController extends Controller
                         'test_levels' => $test_levels,
                     ])->render(),
                 ]);
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 return response()->json([
                     'success' => false,
                     'msgText' => $ex->getMessage(),
@@ -466,7 +469,7 @@ class TestSeriesController extends Controller
             return response()->json([
                 'success' => false,
                 'code' => 422,
-                'errors'=> $validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
@@ -478,19 +481,20 @@ class TestSeriesController extends Controller
             'exam_category' => 'required',
             'year' => 'nullable',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             try {
-                $exam_category= ExamCategory::findOrFail($request->exam_category);
-                $allchilds[]=$exam_category->getAllChildren()->pluck('id')->toArray();
-                $allchilds = Arr::prepend($allchilds,$exam_category->id);
+                $exam_category = ExamCategory::findOrFail($request->exam_category);
+                $allchilds[] = $exam_category->getAllChildren()->pluck('id')->toArray();
+                $allchilds = Arr::prepend($allchilds, $exam_category->id);
                 $allchildcategories = Arr::flatten($allchilds);
-                $tests=Test::where('language',$request->test_language)
-                ->whereIn('exam_category_id',$allchildcategories)
-                ->when($request->year,function($query,$year){
-                    $query->where('year',$year);
-                })->where('exam_type','category_wise')
-                ->where('disabled','no')
-                ->get();
+                $tests = Test::where('language', $request->test_language)
+                    ->whereIn('exam_category_id', $allchildcategories)
+                    ->when($request->year, function ($query, $year) {
+                        $query->where('year', $year);
+                    })->where('exam_type', 'category_wise')
+                    ->where('disabled', 'no')
+                    ->where('is_current_version', 1)
+                    ->get();
                 $test_levels = TestLevel::all();
                 return response()->json([
                     'success' => true,
@@ -499,7 +503,7 @@ class TestSeriesController extends Controller
                         'test_levels' => $test_levels,
                     ])->render(),
                 ]);
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 return response()->json([
                     'msgCode' => '400',
                     'msgText' => $ex->getMessage(),
@@ -507,8 +511,8 @@ class TestSeriesController extends Controller
             }
         } else {
             return response()->json([
-                'msgCode'=>'401',
-                'msgText'=>$validator->errors()->all(),
+                'msgCode' => '401',
+                'msgText' => $validator->errors()->all(),
             ]);
         }
     }
@@ -517,26 +521,26 @@ class TestSeriesController extends Controller
     {
         try {
             $exam_category = ExamCategory::findOrFail($id);
-             $allchilds[]=$exam_category->getAllChildren()->pluck('id')->toArray();
-                $allchilds = Arr::prepend($allchilds,$exam_category->id);
-                $allchildcategories = Arr::flatten($allchilds);
-            $test_series_categories = TestSeriesCategory::whereIn('exam_category_id',$allchildcategories)->get();
+            $allchilds[] = $exam_category->getAllChildren()->pluck('id')->toArray();
+            $allchilds = Arr::prepend($allchilds, $exam_category->id);
+            $allchildcategories = Arr::flatten($allchilds);
+            $test_series_categories = TestSeriesCategory::whereIn('exam_category_id', $allchildcategories)->get();
             return response()->json([
                 'success' => true,
                 'html' => view('admin.ajax.test-series-category-option')->with([
                     'test_series_categories' => $test_series_categories,
                 ])->render(),
             ]);
-        } catch(\Exception $ex) {
+        } catch (\Exception $ex) {
             return response()->json([
                 'msgCode' => '400',
                 'msgText' => $ex->getMessage(),
             ]);
         }
     }
-    
-    
-    
+
+
+
     public function generateTestSeriesTestsBySelectionsDefault(Request $request)
     {
         $requestData = $request->all();
@@ -549,42 +553,44 @@ class TestSeriesController extends Controller
             'number_of_test' => 'required|gt:0',
             'test_level_test_generated_by' => 'required',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             try {
-                $exam_category= ExamCategory::findOrFail($request->exam_category);
-                $allchilds[]=$exam_category->getAllChildren()->pluck('id')->toArray();
-                $allchilds = Arr::prepend($allchilds,$exam_category->id);
+                $exam_category = ExamCategory::findOrFail($request->exam_category);
+                $allchilds[] = $exam_category->getAllChildren()->pluck('id')->toArray();
+                $allchilds = Arr::prepend($allchilds, $exam_category->id);
                 $allchildcategories = Arr::flatten($allchilds);
                 $previous_year_selected_tests = [];
                 $previous_year_not_selected_tests = [];
                 $preTestId = TestSeriesDetail::where('test_series_id', $request->test_series_id)->where('test_level_type', $request->test_level_id)->pluck('test_id')->toArray();
-                
-                         
-                                        
-                                            $tests = Test::where('language', $request->language)
-                                                    ->where('exam_type', 'category_wise')
-                                                    ->whereIn('exam_category_id', $allchildcategories)
-                                                    ->where('test_type', $request->test_level_id)
-                                                    ->where('disabled', 'no');
-                                        
-                                        
-                                        if (!empty($preTestId)) {
-                                            $tests->whereNotIn('id', $preTestId);
-                                        }
-                                        $test1 = $tests->get();
-                                        
-                                        if($request->test_level_id == "current_affairs"){
-                                            $test1 = Test::where('language', $request->language)
-                                                    // ->where('exam_type', 'category_wise')
-                                                    // ->whereIn('exam_category_id', $allchildcategories)
-                                                    ->where('test_type', 'current_affairs')
-                                                    ->where('disabled', 'no')->inRandomOrder()->get();
-                                        }
-                                        
-                                       
 
-                       
-                  
+
+
+                $tests = Test::where('language', $request->language)
+                    ->where('exam_type', 'category_wise')
+                    ->whereIn('exam_category_id', $allchildcategories)
+                    ->where('test_type', $request->test_level_id)
+                    ->where('is_current_version', 1)
+                    ->where('disabled', 'no');
+
+
+                if (!empty($preTestId)) {
+                    $tests->whereNotIn('id', $preTestId);
+                }
+                $test1 = $tests->get();
+
+                if ($request->test_level_id == "current_affairs") {
+                    $test1 = Test::where('language', $request->language)
+                        // ->where('exam_type', 'category_wise')
+                        // ->whereIn('exam_category_id', $allchildcategories)
+                        ->where('test_type', 'current_affairs')
+                        ->where('is_current_version', 1)
+                        ->where('disabled', 'no')->inRandomOrder()->get();
+                }
+
+
+
+
+
                 return response()->json([
                     'success' => true,
                     'test1' => $test1,
@@ -600,13 +606,13 @@ class TestSeriesController extends Controller
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
-    
+
     public function generateTestSeriesTestsBySelections(Request $request)
     {
         $requestData = $request->all();
@@ -618,102 +624,104 @@ class TestSeriesController extends Controller
             'number_of_test' => 'required|gt:0',
             'test_level_test_generated_by' => 'required',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             try {
-                $exam_category= ExamCategory::findOrFail($request->exam_category);
-                $allchilds[]=$exam_category->getAllChildren()->pluck('id')->toArray();
-                $allchilds = Arr::prepend($allchilds,$exam_category->id);
+                $exam_category = ExamCategory::findOrFail($request->exam_category);
+                $allchilds[] = $exam_category->getAllChildren()->pluck('id')->toArray();
+                $allchilds = Arr::prepend($allchilds, $exam_category->id);
                 $allchildcategories = Arr::flatten($allchilds);
                 $previous_year_selected_tests = [];
                 $previous_year_not_selected_tests = [];
-                
-                         $tests = Test::where('language', $request->language)
-                                                    ->where('exam_type', 'category_wise')
-                                                    ->whereIn('exam_category_id', $allchildcategories)
-                                                    ->where('test_type', $request->test_level_id)
-                                                    ->where('disabled', 'no');
-                                        
-                                        if ($request->test_level_test_generated_by == 'manual') {
-                                            $test1 = $tests->get();
-                                        } else {
-                                            $previousYearTests = collect(); // Initialize an empty collection for previous year tests
-                                            $remainingTests = collect(); // Initialize an empty collection for normal year tests
-                                            $easyTests = collect(); // Initialize an empty collection for easy tests
-                                            $moderateTests = collect(); // Initialize an empty collection for moderate tests
-                                            $difficultTests = collect(); // Initialize an empty collection for moderate tests
-                                        
-                                            // Get the required number of tests with 'previous_year' paper_type
-                                            if ($request->number_of_test_pyq > 0) {
-                                                $previousYearTestsQuery = clone $tests;
-                                                if (isset($request->previous_year)) {
-                                                    $previousYears = explode(',', $request->previous_year);
-                                                    $previousYearTestsQuery->where(function($query) use ($previousYears) {
-                                                        foreach ($previousYears as $year) {
-                                                            $query->orWhere('year', 'LIKE', '%' . trim($year) . '%');
-                                                        }
-                                                    });
-                                                }
-                                                $previousYearTests = $previousYearTestsQuery->where('paper_type', 'previous_year')
-                                                                                            ->inRandomOrder()
-                                                                                            ->limit($request->number_of_test_pyq)
-                                                                                            ->get();
-                                            }
-                                        
-                                            // Calculate the remaining number of tests needed
-                                            $remainingTestsCount = $request->number_of_test - $previousYearTests->count();
-                                        
-                                            // Get the remaining tests with 'normal_year' paper_type
-                                            if ($remainingTestsCount > 0) {
-                                                $remainingTestsQuery = clone $tests;
-                                                $remainingTests = $remainingTestsQuery->where('paper_type', 'normal')
-                                                                                      ->inRandomOrder()
-                                                                                      ->limit($remainingTestsCount)
-                                                                                      ->get();
-                                            }
-                                         
-                                            // Get the required number of easy tests
-                                            if ($request->number_of_test_easy > 0) {
-                                                $easyTestsQuery = clone $tests;
-                                                $easyTests = $easyTestsQuery->where('test_level_id', 4) // Assuming test_type=4 for easy tests
-                                                                            ->inRandomOrder()
-                                                                            ->limit($request->number_of_test_easy)
-                                                                            ->get();
-                                            }
-                                        
-                                            // Get the required number of moderate tests
-                                            if ($request->number_of_test_moderate > 0) {
-                                                $moderateTestsQuery = clone $tests;
-                                                $moderateTests = $moderateTestsQuery->where('test_level_id', 5) // Assuming test_type=5 for moderate tests
-                                                                                    ->inRandomOrder()
-                                                                                    ->limit($request->number_of_test_moderate)
-                                                                                    ->get();
-                                            }
-                                             if ($request->number_of_test_difficult > 0) {
-                                                $difficultTestsQuery = clone $tests;
-                                                $difficultTests = $difficultTestsQuery->where('test_level_id', 6) // Assuming test_type=6 for difficult tests
-                                                                                    ->inRandomOrder()
-                                                                                    ->limit($request->number_of_test_difficult)
-                                                                                    ->get();
-                                            }
-                                        
-                                            // Merge all the collections
-                                            $test1 = $remainingTests->merge($previousYearTests)
-                                                                       ->merge($easyTests)
-                                                                       ->merge($moderateTests)
-                                                                       ->merge($difficultTests);
-                                        }
-                                        if($request->test_level_id == "current_affairs"){
-                                            $test1 = Test::where('language', $request->language)
-                                                    // ->where('exam_type', 'category_wise')
-                                                    // ->whereIn('exam_category_id', $allchildcategories)
-                                                    ->where('test_type', 'current_affairs')
-                                                    ->where('disabled', 'no')->inRandomOrder()->get();
-                                        }
-                                        
-                                       
 
-                       
-                    //   $test1 =  $tests->get();
+                $tests = Test::where('language', $request->language)
+                    ->where('exam_type', 'category_wise')
+                    ->whereIn('exam_category_id', $allchildcategories)
+                    ->where('test_type', $request->test_level_id)
+                    ->where('is_current_version', 1)
+                    ->where('disabled', 'no');
+
+                if ($request->test_level_test_generated_by == 'manual') {
+                    $test1 = $tests->get();
+                } else {
+                    $previousYearTests = collect(); // Initialize an empty collection for previous year tests
+                    $remainingTests = collect(); // Initialize an empty collection for normal year tests
+                    $easyTests = collect(); // Initialize an empty collection for easy tests
+                    $moderateTests = collect(); // Initialize an empty collection for moderate tests
+                    $difficultTests = collect(); // Initialize an empty collection for moderate tests
+
+                    // Get the required number of tests with 'previous_year' paper_type
+                    if ($request->number_of_test_pyq > 0) {
+                        $previousYearTestsQuery = clone $tests;
+                        if (isset($request->previous_year)) {
+                            $previousYears = explode(',', $request->previous_year);
+                            $previousYearTestsQuery->where(function ($query) use ($previousYears) {
+                                foreach ($previousYears as $year) {
+                                    $query->orWhere('year', 'LIKE', '%' . trim($year) . '%');
+                                }
+                            });
+                        }
+                        $previousYearTests = $previousYearTestsQuery->where('paper_type', 'previous_year')
+                            ->inRandomOrder()
+                            ->limit($request->number_of_test_pyq)
+                            ->get();
+                    }
+
+                    // Calculate the remaining number of tests needed
+                    $remainingTestsCount = $request->number_of_test - $previousYearTests->count();
+
+                    // Get the remaining tests with 'normal_year' paper_type
+                    if ($remainingTestsCount > 0) {
+                        $remainingTestsQuery = clone $tests;
+                        $remainingTests = $remainingTestsQuery->where('paper_type', 'normal')
+                            ->inRandomOrder()
+                            ->limit($remainingTestsCount)
+                            ->get();
+                    }
+
+                    // Get the required number of easy tests
+                    if ($request->number_of_test_easy > 0) {
+                        $easyTestsQuery = clone $tests;
+                        $easyTests = $easyTestsQuery->where('test_level_id', 4) // Assuming test_type=4 for easy tests
+                            ->inRandomOrder()
+                            ->limit($request->number_of_test_easy)
+                            ->get();
+                    }
+
+                    // Get the required number of moderate tests
+                    if ($request->number_of_test_moderate > 0) {
+                        $moderateTestsQuery = clone $tests;
+                        $moderateTests = $moderateTestsQuery->where('test_level_id', 5) // Assuming test_type=5 for moderate tests
+                            ->inRandomOrder()
+                            ->limit($request->number_of_test_moderate)
+                            ->get();
+                    }
+                    if ($request->number_of_test_difficult > 0) {
+                        $difficultTestsQuery = clone $tests;
+                        $difficultTests = $difficultTestsQuery->where('test_level_id', 6) // Assuming test_type=6 for difficult tests
+                            ->inRandomOrder()
+                            ->limit($request->number_of_test_difficult)
+                            ->get();
+                    }
+
+                    // Merge all the collections
+                    $test1 = $remainingTests->merge($previousYearTests)
+                        ->merge($easyTests)
+                        ->merge($moderateTests)
+                        ->merge($difficultTests);
+                }
+                if ($request->test_level_id == "current_affairs") {
+                    $test1 = Test::where('language', $request->language)
+                        // ->where('exam_type', 'category_wise')
+                        // ->whereIn('exam_category_id', $allchildcategories)
+                        ->where('test_type', 'current_affairs')
+                        ->where('is_current_version', 1)
+                        ->where('disabled', 'no')->inRandomOrder()->get();
+                }
+
+
+
+
+                //   $test1 =  $tests->get();
                 // if($request->test_level_test_generated_by == 'manual') {
                 //     if($request->test_level_id == 'previous_year') {
                 //         $tests = Test::where('language',$request->language)
@@ -768,16 +776,16 @@ class TestSeriesController extends Controller
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
 
     public function fetchtestseriesdetail($id)
     {
-        try{
+        try {
             $test_series = TestSeries::findOrFail($id);
             return response()->json([
                 'success' => true,
@@ -785,8 +793,7 @@ class TestSeriesController extends Controller
                     'test_series' => $test_series,
                 ])->render(),
             ]);
-        }
-        catch(\Exception $ex){
+        } catch (\Exception $ex) {
             return response()->json([
                 'success' => false,
                 'msgText' => $ex->getMessage(),
@@ -796,9 +803,9 @@ class TestSeriesController extends Controller
 
     public function fetchtestseriestestsdetail($id)
     {
-        try{
+        try {
             $test_series = TestSeries::findOrFail($id);
-            $data_details = json_decode($test_series->data_details,true);
+            $data_details = json_decode($test_series->data_details, true);
             return response()->json([
                 'success' => true,
                 'html' => view('admin.ajax.test-series-tests-detail')->with([
@@ -806,8 +813,7 @@ class TestSeriesController extends Controller
                     'data_details' => $data_details,
                 ])->render(),
             ]);
-        }
-        catch(\Exception $ex){
+        } catch (\Exception $ex) {
             return response()->json([
                 'success' => false,
                 'msgText' => $ex->getMessage(),
@@ -817,25 +823,26 @@ class TestSeriesController extends Controller
 
     public function fetchtestseriestestsquestions($test_id)
     {
-        try{
-            $test = Test::findOrFail($test_id);
-            $mcq_question_lists = TestDetail::where('test_id',$test->id)->whereHas('question',function(Builder $query){
-                $query->where('question_type','multiple_choice');
+        try {
+           $test = Test::findOrFail($test_id);
+
+            $mcq_question_lists = TestDetail::where('test_id', $test->id)->whereHas('question', function (Builder $query) {
+                $query->where('question_type', 'multiple_choice');
             })->get();
-            $mca_question_lists = TestDetail::where('test_id',$test->id)->whereHas('question',function(Builder $query){
-                $query->where('question_type','multiple_answer');
+            $mca_question_lists = TestDetail::where('test_id', $test->id)->whereHas('question', function (Builder $query) {
+                $query->where('question_type', 'multiple_answer');
             })->get();
-            $digit_numeric_question_lists = TestDetail::where('test_id',$test->id)->whereHas('question',function(Builder $query){
-                $query->where('question_type','digit_numeric');
+            $digit_numeric_question_lists = TestDetail::where('test_id', $test->id)->whereHas('question', function (Builder $query) {
+                $query->where('question_type', 'digit_numeric');
             })->get();
-            $reasoning_question_lists = TestDetail::where('test_id',$test->id)->whereHas('question',function(Builder $query){
-                $query->where('question_type','reasoning_subjective');
+            $reasoning_question_lists = TestDetail::where('test_id', $test->id)->whereHas('question', function (Builder $query) {
+                $query->where('question_type', 'reasoning_subjective');
             })->get();
-            $passage_question_lists = TestDetail::where('test_id',$test->id)->whereHas('question',function(Builder $query){
-                $query->where('question_type','passage');
+            $passage_question_lists = TestDetail::where('test_id', $test->id)->whereHas('question', function (Builder $query) {
+                $query->where('question_type', 'passage');
             })->get();
-            $true_false_question_lists = TestDetail::where('test_id',$test->id)->whereHas('question',function(Builder $query){
-                $query->where('question_type','true_false');
+            $true_false_question_lists = TestDetail::where('test_id', $test->id)->whereHas('question', function (Builder $query) {
+                $query->where('question_type', 'true_false');
             })->get();
             return response()->json([
                 'success' => true,
@@ -849,7 +856,7 @@ class TestSeriesController extends Controller
                     'true_false_question_lists' => $true_false_question_lists,
                 ])->render(),
             ]);
-        } catch(\Exception $ex) {
+        } catch (\Exception $ex) {
             return response()->json([
                 'success' => false,
                 'msgText' => $ex->getMessage(),
@@ -857,15 +864,15 @@ class TestSeriesController extends Controller
         }
     }
 
-    public function fetchtestseriestests($test_series_id,$test_level_id)
+    public function fetchtestseriestests($test_series_id, $test_level_id)
     {
-        try{
+        try {
             $test_series = TestSeries::findOrFail($test_series_id);
-            if($test_level_id == 'previous_year') {
-                $test_series_details = TestSeriesDetail::where('test_series_id',$test_series->id)->where('is_previous','yes')->get();
+            if ($test_level_id == 'previous_year') {
+                $test_series_details = TestSeriesDetail::where('test_series_id', $test_series->id)->where('is_previous', 'yes')->get();
             } else {
                 $testlevel = TestLevel::findOrFail($test_level_id);
-                $test_series_details = TestSeriesDetail::where('test_series_id',$test_series->id)->where('test_level_id',$testlevel->id)->where('is_previous','no')->get();
+                $test_series_details = TestSeriesDetail::where('test_series_id', $test_series->id)->where('test_level_id', $testlevel->id)->where('is_previous', 'no')->get();
             }
             return response()->json([
                 'success' => true,
@@ -874,7 +881,7 @@ class TestSeriesController extends Controller
                     'test_series_details' => $test_series_details,
                 ])->render(),
             ]);
-        } catch(\Exception $ex) {
+        } catch (\Exception $ex) {
             return response()->json([
                 'success' => false,
                 'msgText' => $ex->getMessage(),
@@ -893,17 +900,17 @@ class TestSeriesController extends Controller
             'exam_category' => 'required',
             // 'test_series_category' => 'required',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             DB::beginTransaction();
             try {
                 $countData = array();
                 $count = array();
-                 $exam_category= ExamCategory::findOrFail($request->exam_category);
-                $allchilds[]=$exam_category->getAllChildren()->pluck('id')->toArray();
-                $allchilds = Arr::prepend($allchilds,$exam_category->id);
+                $exam_category = ExamCategory::findOrFail($request->exam_category);
+                $allchilds[] = $exam_category->getAllChildren()->pluck('id')->toArray();
+                $allchilds = Arr::prepend($allchilds, $exam_category->id);
                 $allchildcategories = Arr::flatten($allchilds);
-                
-               
+
+
                 // $tests = Test::where('language',$request->language)
                 //         ->where('exam_type','category_wise')
                 //         ->whereIn('exam_category_id',$allchildcategories)
@@ -914,68 +921,72 @@ class TestSeriesController extends Controller
                 //     'label' => 'Previous Year('.$tests->count().')',
                 // ); 
                 $testtypes = [
-           'full_test'=>'Full Test',
-            'subject_wise'=>'Subject Wise',
-            'chapter_wise'=>'Chapter Wise',
-            'topic_wise'=>'Topic Wise',
-            // 'current_affairs'=>'Current Affairs',
-        ];
+                    'full_test' => 'Full Test',
+                    'subject_wise' => 'Subject Wise',
+                    'chapter_wise' => 'Chapter Wise',
+                    'topic_wise' => 'Topic Wise',
+                    // 'current_affairs'=>'Current Affairs',
+                ];
                 // $test_levels = TestLevel::where('exam_type','category_wise')->get();
-                foreach($testtypes as $key=>$testtype) {
-                    $tests = Test::where('language',$request->language)
-                        ->where('exam_type','category_wise')
-                        ->whereIn('exam_category_id',$allchildcategories)
-                        ->where('test_type',$key)
-                        ->whereIn('paper_type',['normal','normal_and_previous_year','previous_year'])
-                        ->where('disabled','no')
+                foreach ($testtypes as $key => $testtype) {
+                    $tests = Test::where('language', $request->language)
+                        ->where('exam_type', 'category_wise')
+                        ->whereIn('exam_category_id', $allchildcategories)
+                        ->where('test_type', $key)
+                        ->whereIn('paper_type', ['normal', 'normal_and_previous_year', 'previous_year'])
+                        ->where('disabled', 'no')
+                        ->where('is_current_version',1)
                         ->get();
-                        
-                     $tests_pyq = Test::where('language',$request->language)
-                        ->where('exam_type','category_wise')
-                        ->whereIn('exam_category_id',$allchildcategories)
-                        ->where('test_type',$key)
+
+                    $tests_pyq = Test::where('language', $request->language)
+                        ->where('exam_type', 'category_wise')
+                        ->whereIn('exam_category_id', $allchildcategories)
+                        ->where('test_type', $key)
                         ->where('paper_type', 'previous_year')
-                        ->where('disabled','no')
+                        ->where('disabled', 'no')
+                        ->where('is_current_version',1)
                         ->get();
-                        $count[$key.'_max'] = $tests->count();
-                        $count[$key.'_pyq_max'] = $tests_pyq->count();
-                    $countData[$key.'_count'] = array(
-                        'label' => $testtype.'('.$tests->count().')',
+                    $count[$key . '_max'] = $tests->count();
+                    $count[$key . '_pyq_max'] = $tests_pyq->count();
+                    $countData[$key . '_count'] = array(
+                        'label' => $testtype . '(' . $tests->count() . ')',
                     );
-                    
-                    $tests_normal = Test::where('language',$request->language)
-                        ->where('exam_type','category_wise')
-                        ->whereIn('exam_category_id',$allchildcategories)
-                        ->where('test_type',$key)
+
+                    $tests_normal = Test::where('language', $request->language)
+                        ->where('exam_type', 'category_wise')
+                        ->whereIn('exam_category_id', $allchildcategories)
+                        ->where('test_type', $key)
                         ->where('paper_type', 'normal')
-                        ->where('disabled','no')
+                        ->where('disabled', 'no')
+                        ->where('is_current_version',1)
                         ->get();
-                        
-                        $count[$key.'_max'] = $tests->count();
-                       
-                    $countData[$key.'_count'] = array(
-                        'label' => $testtype.'('.$tests->count().')',
+
+                    $count[$key . '_max'] = $tests->count();
+
+                    $countData[$key . '_count'] = array(
+                        'label' => $testtype . '(' . $tests->count() . ')',
                     );
-                    $pyqData[$key.'_count'] = array(
-                        'label' => 'PYP'.'('.$tests_pyq->count().')',
+                    $pyqData[$key . '_count'] = array(
+                        'label' => 'PYP' . '(' . $tests_pyq->count() . ')',
                     );
-                    $normalData[$key.'_count'] = array(
-                        'label' => 'Normal'.'('.$tests_normal->count().')',
+                    $normalData[$key . '_count'] = array(
+                        'label' => 'Normal' . '(' . $tests_normal->count() . ')',
                     );
-                    
+
                 }
-                $tests1 = Test::where('language',$request->language)
-                        //->where('exam_type','category_wise')
-                        // ->whereIn('exam_category_id',$allchildcategories)
-                        ->whereIn('test_type',['current_affairs'])
-                        ->where('disabled','no')
-                        ->get();
+                $tests1 = Test::where('language', $request->language)
+                    //->where('exam_type','category_wise')
+                    // ->whereIn('exam_category_id',$allchildcategories)
+                    ->whereIn('test_type', ['current_affairs'])
+                    ->where('disabled', 'no')
+                    ->where('is_current_version',1)
+                    ->get();
                 $countData['current_affairs_count'] = array(
-                    'label' => 'Current Affairs('.$tests1->count().')',
-                ); 
-                 $count['current_affairs_max'] = $tests1->count();
-                 $pyqData[$key.'_count'] = array();
-                $normalData[$key.'_count'] = array();
+                    'label' => 'Current Affairs(' . $tests1->count() . ')',
+                );
+                $count['current_affairs_max'] = $tests1->count();
+                $pyqData[$key . '_count'] = array();
+                $normalData[$key . '_count'] = array();
                 return response()->json([
                     'success' => true,
                     'count' => $count,
@@ -983,7 +994,7 @@ class TestSeriesController extends Controller
                     'pyq_data' => $pyqData,
                     'normal_data' => $normalData,
                 ]);
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 DB::rollback();
                 return response()->json([
                     'msgCode' => '400',
@@ -993,11 +1004,11 @@ class TestSeriesController extends Controller
         } else {
             return response()->json([
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
-    
+
     public function convertToWebp($file)
     {
         $directory = 'test-series';

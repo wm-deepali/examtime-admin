@@ -10,6 +10,9 @@ class Test extends Model
     use SoftDeletes;
 
     protected $fillable = [
+        'parent_test_id',
+        'version_number',
+        'is_current_version',
         'test_code',
         'language',
         'test_type',

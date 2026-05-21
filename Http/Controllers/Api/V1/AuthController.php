@@ -1907,7 +1907,11 @@ if (!$otpRow) {
                     ]);
                 }
                 if($request->type == 'single_paper') {
-                    $test = Test::where('id',$request->test_series_id)->where('status','active')->firstOrFail();
+                    $test = Test::where('id',$request->test_series_id)
+    ->where('status','active')
+    ->where('is_current_version',1)
+    ->firstOrFail();
+
                     if($is_pdf_purchase == "yes" && $test->generate_pdf == "yes")
                     {
                         $pdf_cost = $test->pdf_cost;
@@ -1958,7 +1962,12 @@ if (!$otpRow) {
                     ]);
                 }
                 if($request->type == 'prev_single_paper') {
-                    $test = Test::where('id',$request->test_series_id)->where('paper_type','previous_year')->where('status','active')->where('disabled','no')->firstOrFail();
+                   $test = Test::where('id',$request->test_series_id)
+    ->where('paper_type','previous_year')
+    ->where('status','active')
+    ->where('disabled','no')
+    ->where('is_current_version',1)
+    ->firstOrFail();
                      if($is_pdf_purchase == "yes" && $test->generate_pdf == "yes")
                     {
                         $pdf_cost = $test->pdf_cost;
@@ -2009,7 +2018,13 @@ if (!$otpRow) {
                     ]);
                 }
                 if($request->type == 'prev_single_paper_pdf') {
-                    $test = Test::where('id',$request->test_series_id)->where('paper_type','previous_year')->where('status','active')->where('disabled','no')->firstOrFail();
+                    $test = Test::where('id',$request->test_series_id)
+    ->where('paper_type','previous_year')
+    ->where('status','active')
+    ->where('disabled','no')
+    ->where('is_current_version',1)
+    ->firstOrFail();
+
                      if($is_pdf_purchase == "yes" && $test->generate_pdf == "yes")
                     {
                         $pdf_cost = $test->pdf_cost;
@@ -2511,7 +2526,10 @@ public function hextobin($hexString)
                         ->pluck('test_id')
                         ->toArray();
                     
-                    $tests = Test::whereIn('id',explode(",",$request->test_series_id))->where('status','active')->get();
+                   $tests = Test::whereIn('id', explode(",", $request->test_series_id))
+    ->where('status','active')
+    ->where('is_current_version',1)
+    ->get();
                     
                     foreach ($tests as $test) {
 
@@ -2979,7 +2997,9 @@ public function hextobin($hexString)
                             }
                             
                         } elseif($request->type == 'single_paper') {
-                            $tests = Test::whereIn('id',explode(",",$request->test_series_id))->get();
+                            $tests = Test::whereIn('id', explode(",", $request->test_series_id))
+    ->where('is_current_version',1)
+    ->get();
                             foreach($tests as $test){
                                 
                                 $checkCart = StudentCart::where('student_id',$student->id)->where('id', $test->id)->where('is_pdf_purchase', 'yes')->first();
@@ -3552,8 +3572,9 @@ public function hextobin($hexString)
                         ->flip();
 
                     $tests = Test::whereIn('id', $testIds)
-                        ->where('status', 'active')
-                        ->get();
+    ->where('status', 'active')
+    ->where('is_current_version', 1)
+    ->get();
 
                     foreach ($tests as $test) {
                 
@@ -3659,9 +3680,10 @@ public function hextobin($hexString)
                         ->pluck('test_id')
                         ->flip();
                 
-                    $tests = Test::whereIn('id', $testIds)
-                        ->where('status', 'active')
-                        ->get();
+                   $tests = Test::whereIn('id', $testIds)
+    ->where('status', 'active')
+    ->where('is_current_version', 1)
+    ->get();
                 
                     foreach ($tests as $test) {
                 
@@ -15475,7 +15497,10 @@ public function submitInterviewFeedback(Request $request, $schedule_id)
         try {
             $packid = "";
             $student = Student::findOrFail(Auth::user()->id);
-            $test = Test::where('id',$request->test_id)->where('status','active')->first();
+            $test = Test::where('id',$request->test_id)
+    ->where('status','active')
+    ->where('is_current_version',1)
+    ->first();
             $attempt = StudentTestAttempt::firstOrNew([
                 'test_id'       => $request->test_id,
                 'student_id'    => $student->id,
@@ -17679,8 +17704,9 @@ return redirect('https://theexamtime.com/thank-you/'.$request->order_id);
                 ->flip();
 
             $tests = Test::whereIn('id', $testIds)
-                ->where('status', 'active')
-                ->get();
+    ->where('status', 'active')
+    ->where('is_current_version', 1)
+    ->get();
 
             foreach ($tests as $test) {
         

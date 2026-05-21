@@ -36,15 +36,15 @@ class CompetitiveTopic extends Model
 
     public function childs()
     {
-        return $this->hasMany('App\CompetitiveTopic','parent_id','id');
+        return $this->hasMany('App\CompetitiveTopic', 'parent_id', 'id');
     }
 
     public function childTopics()
     {
-        return $this->hasMany('App\CompetitiveTopic','parent_id','id')->with('childs');
+        return $this->hasMany('App\CompetitiveTopic', 'parent_id', 'id')->with('childs');
     }
 
-    public function getAllChildren ()
+    public function getAllChildren()
     {
         $topics = new Collection();
         foreach ($this->childs as $topic) {
@@ -53,7 +53,7 @@ class CompetitiveTopic extends Model
         }
         return $topics;
     }
-    
+
     public function children()
     {
         return $this->hasMany(CompetitiveTopic::class, 'parent_id', 'id')
@@ -61,13 +61,14 @@ class CompetitiveTopic extends Model
             ->where('disabled', 'no')
             ->with('children'); // recursive relationship
     }
-    
-    
-     public function active_tests()
+
+
+    public function active_tests()
     {
-        return $this->hasMany('App\Test','competitive_topic_ids','id');
-        // return $this->hasMany(Test::class, 'id')
-        //     ->where('status', 'active')
-        //     ->whereRaw("FIND_IN_SET(?, competitive_topic_ids)", [$this->id]);
+        return Test::where('is_current_version', 1)
+            ->where('status', 'active')
+            ->whereRaw("FIND_IN_SET(?, competitive_topic_ids)", [$this->id]);
     }
 }
+
+

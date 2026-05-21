@@ -19,7 +19,7 @@ class PreviousYearTestSeriesController extends Controller
     public function index(Request $request)
     {
         $test_series = PreviousYearTestSeries::latest()->paginate(10);
-        if($request->ajax()) {
+        if ($request->ajax()) {
             return view('admin.previous-year-test-series.ajax.manage-previous-year-test-series')->with([
                 'test_series' => $test_series,
             ]);
@@ -54,19 +54,19 @@ class PreviousYearTestSeriesController extends Controller
             'cost_after_discount' => 'required|gte:0',
             'validity' => 'required|gt:0',
             'show_as_popular' => 'required',
-            'total_number_of_tests'=>'required',
+            'total_number_of_tests' => 'required',
             'number_of_attempt_allowed' => 'required|gt:0',
             'reshuffle_allowed' => 'required',
             'status' => 'required',
-            'image' => ['required','image','mimes:jpg,png,jpeg','max:128','dimensions:max_width=600,max_height=600'],
+            'image' => ['required', 'image', 'mimes:jpg,png,jpeg', 'max:128', 'dimensions:max_width=600,max_height=600'],
             // 'video' => 'required',
             'description' => 'required',
             'previous_year' => 'required',
         ]);
-        if($validator->passes()){
+        if ($validator->passes()) {
             DB::beginTransaction();
             try {
-                $data=array(
+                $data = array(
                     'language' => $request->language,
                     'exam_type' => 'category_wise',
                     'competitive_commission_id' => $request->competitive_commission,
@@ -88,23 +88,24 @@ class PreviousYearTestSeriesController extends Controller
                     'video' => $request->video,
                     'previous_year' => $request->previous_year,
                 );
-                if($request->hasFile('image')) {
+                if ($request->hasFile('image')) {
                     $data['image'] = $request->image->store('test-series');
                 }
                 $test_series = PreviousYearTestSeries::create($data);
                 $test_series->update([
-                    'test_series_code' => 'PCK'.$test_series->id,
+                    'test_series_code' => 'PCK' . $test_series->id,
                 ]);
-                $prev_year_tests = Test::where('exam_type','category_wise')
-                    ->where("exam_category_id",$request->exam_category)
-                    ->where('language',$request->language)
-                    ->where('disabled','no')
-                    ->where('paper_type','previous_year')
-                    ->where(function($query) use($request){
-                        $query->whereIn('previous_year',explode(',',$request->previous_year))
-                        ->orWhere('previous_year',$request->previous_year);
+                $prev_year_tests = Test::where('exam_type', 'category_wise')
+                    ->where("exam_category_id", $request->exam_category)
+                    ->where('language', $request->language)
+                    ->where('disabled', 'no')
+                    ->where('paper_type', 'previous_year')
+                    ->where('is_current_version', 1)
+                    ->where(function ($query) use ($request) {
+                        $query->whereIn('previous_year', explode(',', $request->previous_year))
+                            ->orWhere('previous_year', $request->previous_year);
                     })->get();
-                foreach($prev_year_tests as $prev_year_test) {
+                foreach ($prev_year_tests as $prev_year_test) {
                     PreviousYearTestSeriesDetail::create([
                         'previous_year_test_series_id' => $test_series->id,
                         'test_level_id' => $prev_year_test->test_level_id,
@@ -115,7 +116,7 @@ class PreviousYearTestSeriesController extends Controller
                 return response()->json([
                     'success' => true,
                 ]);
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 DB::rollback();
                 return response()->json([
                     'msgCode' => '400',
@@ -125,7 +126,7 @@ class PreviousYearTestSeriesController extends Controller
         } else {
             return response()->json([
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
@@ -138,7 +139,7 @@ class PreviousYearTestSeriesController extends Controller
                 'previous_year_test_series' => $previous_year_test_series,
             ]);
         } catch (\Exception $ex) {
-            return redirect(route('admin.manage-previous-test-series.index'))->with('error','Error Encountered :'.$ex->getMessage());
+            return redirect(route('admin.manage-previous-test-series.index'))->with('error', 'Error Encountered :' . $ex->getMessage());
         }
     }
 
@@ -147,17 +148,18 @@ class PreviousYearTestSeriesController extends Controller
         try {
             $previous_year_test_series = PreviousYearTestSeries::findOrFail($id);
             $competitive_commissions = CompetitiveCommission::all();
-            $exam_categories = ExamCategory::where('competitive_commission_id',$previous_year_test_series->competitive_commission_id)->whereNull('parent_id')->get();
-            $test_series_categories = TestSeriesCategory::where('exam_category_id',$previous_year_test_series->exam_category_id)->get();
-            $prev_year_tests = Test::where('exam_type',$previous_year_test_series->exam_type)
-                ->where("exam_category_id",$previous_year_test_series->exam_category_id)
-                ->where('language',$previous_year_test_series->language)
-                ->where('disabled','no')
-                ->where('paper_type','previous_year')
+            $exam_categories = ExamCategory::where('competitive_commission_id', $previous_year_test_series->competitive_commission_id)->whereNull('parent_id')->get();
+            $test_series_categories = TestSeriesCategory::where('exam_category_id', $previous_year_test_series->exam_category_id)->get();
+            $prev_year_tests = Test::where('exam_type', $previous_year_test_series->exam_type)
+                ->where("exam_category_id", $previous_year_test_series->exam_category_id)
+                ->where('language', $previous_year_test_series->language)
+                ->where('disabled', 'no')
+                ->where('paper_type', 'previous_year')
+                ->where('is_current_version', 1)
                 ->pluck('previous_year')->toArray();
             $all_prev_years = array();
-            foreach($prev_year_tests as $prev_year_test) {
-                $all_prev_years = array_merge($all_prev_years,explode(',',$prev_year_test));
+            foreach ($prev_year_tests as $prev_year_test) {
+                $all_prev_years = array_merge($all_prev_years, explode(',', $prev_year_test));
             }
             $all_prev_years = array_unique($all_prev_years);
             return view('admin.previous-year-test-series.edit-previous-year-test-series')->with([
@@ -168,7 +170,7 @@ class PreviousYearTestSeriesController extends Controller
                 'all_prev_years' => $all_prev_years,
             ]);
         } catch (\Exception $ex) {
-            return redirect(route('admin.manage-previous-test-series.index'))->with('error','Error Encountered :'.$ex->getMessage());
+            return redirect(route('admin.manage-previous-test-series.index'))->with('error', 'Error Encountered :' . $ex->getMessage());
         }
     }
 
@@ -188,20 +190,20 @@ class PreviousYearTestSeriesController extends Controller
             'cost_after_discount' => 'required|gte:0',
             'validity' => 'required|gt:0',
             'show_as_popular' => 'required',
-            'total_number_of_tests'=>'required',
+            'total_number_of_tests' => 'required',
             'number_of_attempt_allowed' => 'required|gt:0',
             'reshuffle_allowed' => 'required',
             'status' => 'required',
-            'image' => ['nullable','image','mimes:jpg,png,jpeg,gif','max:128','dimensions:max_width=600,max_height=600'],
+            'image' => ['nullable', 'image', 'mimes:jpg,png,jpeg,gif', 'max:128', 'dimensions:max_width=600,max_height=600'],
             // 'video' => 'required',
             'description' => 'required',
             'previous_year' => 'required',
         ]);
-        if($validator->passes()){
+        if ($validator->passes()) {
             DB::beginTransaction();
             try {
                 $test_series = PreviousYearTestSeries::findOrFail($id);
-                $data=array(
+                $data = array(
                     'language' => $request->language,
                     'exam_type' => 'category_wise',
                     'competitive_commission_id' => $request->competitive_commission,
@@ -223,24 +225,25 @@ class PreviousYearTestSeriesController extends Controller
                     'video' => $request->video,
                     'previous_year' => $request->previous_year,
                 );
-                if($request->hasFile('image')) {
+                if ($request->hasFile('image')) {
                     $data['image'] = $request->image->store('test-series');
-                    if(isset($test_series->image) && Storage::exists($test_series->image)) {
+                    if (isset($test_series->image) && Storage::exists($test_series->image)) {
                         Storage::delete($test_series->image);
                     }
                 }
                 $test_series->update($data);
-                $prev_year_tests = Test::where('exam_type','category_wise')
-                    ->where("exam_category_id",$request->exam_category)
-                    ->where('language',$request->language)
-                    ->where('disabled','no')
-                    ->where('paper_type','previous_year')
-                    ->where(function($query) use($request){
-                        $query->whereIn('previous_year',explode(',',$request->previous_year))
-                        ->orWhere('previous_year',$request->previous_year);
+                $prev_year_tests = Test::where('exam_type', 'category_wise')
+                    ->where("exam_category_id", $request->exam_category)
+                    ->where('language', $request->language)
+                    ->where('disabled', 'no')
+                    ->where('paper_type', 'previous_year')
+                    ->where('is_current_version', 1)
+                    ->where(function ($query) use ($request) {
+                        $query->whereIn('previous_year', explode(',', $request->previous_year))
+                            ->orWhere('previous_year', $request->previous_year);
                     })->get();
-                PreviousYearTestSeriesDetail::where('previous_year_test_series_id',$test_series->id)->delete();
-                foreach($prev_year_tests as $prev_year_test) {
+                PreviousYearTestSeriesDetail::where('previous_year_test_series_id', $test_series->id)->delete();
+                foreach ($prev_year_tests as $prev_year_test) {
                     PreviousYearTestSeriesDetail::create([
                         'previous_year_test_series_id' => $test_series->id,
                         'test_level_id' => $prev_year_test->test_level_id,
@@ -251,7 +254,7 @@ class PreviousYearTestSeriesController extends Controller
                 return response()->json([
                     'success' => true,
                 ]);
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 DB::rollback();
                 return response()->json([
                     'msgCode' => '400',
@@ -261,7 +264,7 @@ class PreviousYearTestSeriesController extends Controller
         } else {
             return response()->json([
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
@@ -275,18 +278,19 @@ class PreviousYearTestSeriesController extends Controller
             'exam_category' => 'required',
             'test_series_category' => 'required',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             try {
                 $exam_type = 'category_wise';
-                $prev_year_tests = Test::where('exam_type',$exam_type)
-                    ->where('exam_category_id',$request->exam_category)
-                    ->where('language',$request->language)
-                    ->where('disabled','no')
-                    ->whereIn('paper_type',['previous_year','normal_and_previous_year'])
+                $prev_year_tests = Test::where('exam_type', $exam_type)
+                    ->where('exam_category_id', $request->exam_category)
+                    ->where('language', $request->language)
+                    ->where('disabled', 'no')
+                    ->whereIn('paper_type', ['previous_year', 'normal_and_previous_year'])
+                    ->where('is_current_version', 1)
                     ->pluck('previous_year')->toArray();
                 $all_prev_years = array();
-                foreach($prev_year_tests as $prev_year_test) {
-                    $all_prev_years = array_merge($all_prev_years,explode(',',$prev_year_test));
+                foreach ($prev_year_tests as $prev_year_test) {
+                    $all_prev_years = array_merge($all_prev_years, explode(',', $prev_year_test));
                 }
                 $all_prev_years = array_unique($all_prev_years);
                 return response()->json([
@@ -304,9 +308,9 @@ class PreviousYearTestSeriesController extends Controller
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
@@ -321,7 +325,7 @@ class PreviousYearTestSeriesController extends Controller
             'test_series_category' => 'required',
             'previous_year' => 'required',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             try {
                 $exam_type = 'category_wise';
                 $exam_category = $request->exam_category;
@@ -342,16 +346,17 @@ class PreviousYearTestSeriesController extends Controller
                 //         })
                 //     ->get();
                 $count = DB::table('tests')
-    ->where('exam_type', 'category_wise')
-    ->where('exam_category_id', $exam_category)
-    ->where('language', $request->language)
-    ->where('disabled', 'no')
-    ->whereIn('paper_type', ['previous_year','normal_and_previous_year'])
-    ->where(function ($query) use($requestYears) {
-        $query->whereIn('previous_year', $requestYears);
-    })
-    ->whereNull('deleted_at')
-    ->count();
+                    ->where('exam_type', 'category_wise')
+                    ->where('exam_category_id', $exam_category)
+                    ->where('language', $request->language)
+                    ->where('disabled', 'no')
+                    ->whereIn('paper_type', ['previous_year', 'normal_and_previous_year'])
+                    ->where('is_current_version', 1)
+                    ->where(function ($query) use ($requestYears) {
+                        $query->whereIn('previous_year', $requestYears);
+                    })
+                    ->whereNull('deleted_at')
+                    ->count();
                 return response()->json([
                     'success' => true,
                     'total_number_of_tests' => $count,
@@ -364,16 +369,16 @@ class PreviousYearTestSeriesController extends Controller
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
 
     public function fetchPreviousYearTestSeriesDetail($id)
     {
-        try{
+        try {
             $test_series = PreviousYearTestSeries::findOrFail($id);
             return response()->json([
                 'success' => true,
@@ -381,8 +386,7 @@ class PreviousYearTestSeriesController extends Controller
                     'test_series' => $test_series,
                 ])->render(),
             ]);
-        }
-        catch(\Exception $ex){
+        } catch (\Exception $ex) {
             return response()->json([
                 'success' => false,
                 'msgText' => $ex->getMessage(),
@@ -392,7 +396,7 @@ class PreviousYearTestSeriesController extends Controller
 
     public function fetchPreviousYearTestSeriesTestsDetail($id)
     {
-        try{
+        try {
             $test_series = PreviousYearTestSeries::findOrFail($id);
             return response()->json([
                 'success' => true,
@@ -400,8 +404,7 @@ class PreviousYearTestSeriesController extends Controller
                     'test_series' => $test_series,
                 ])->render(),
             ]);
-        }
-        catch(\Exception $ex){
+        } catch (\Exception $ex) {
             return response()->json([
                 'success' => false,
                 'msgText' => $ex->getMessage(),
@@ -414,7 +417,7 @@ class PreviousYearTestSeriesController extends Controller
         DB::beginTransaction();
         try {
             $test_series = PreviousYearTestSeries::findOrFail($id);
-            if(isset($test_series->image) && Storage::exists($test_series->image)) {
+            if (isset($test_series->image) && Storage::exists($test_series->image)) {
                 Storage::delete($test_series->image);
             }
             $test_series->delete();
@@ -423,7 +426,7 @@ class PreviousYearTestSeriesController extends Controller
                 'success' => true,
                 'name' => $test_series->name,
             ]);
-        } catch(\Exception $ex) {
+        } catch (\Exception $ex) {
             DB::rollback();
             return response()->json([
                 'success' => false,

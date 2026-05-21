@@ -58,7 +58,7 @@ class StudentController extends Controller
     public function index(Request $request)
     {
         $students = Student::latest()->get();
-        if($request->ajax()) {
+        if ($request->ajax()) {
             return view('admin.student.ajax.manage-students')->with([
                 'students' => $students,
             ]);
@@ -71,7 +71,7 @@ class StudentController extends Controller
     public function manageloginstudent(Request $request)
     {
         $students = Student::latest()->whereNotNull('session_identifier')->paginate(10);
-        if($request->ajax()) {
+        if ($request->ajax()) {
             return view('admin.student.ajax.manage-students')->with([
                 'students' => $students,
             ]);
@@ -84,7 +84,7 @@ class StudentController extends Controller
 
     public function create()
     {
-        $states = State::where('country_id','101')->get();
+        $states = State::where('country_id', '101')->get();
         return view('admin.student.add-student')->with([
             'states' => $states,
         ]);
@@ -94,9 +94,9 @@ class StudentController extends Controller
     {
         $requestData = $request->all();
         $student_documents = $request->student_documents;
-        $student_document_names = explode(',',$request->student_document_name);
+        $student_document_names = explode(',', $request->student_document_name);
         $validator = Validator::make($requestData, [
-            'image' => ['required','image','mimes:jpg,png,jpeg,gif','max:128','dimensions:max_width=600,max_height=600'],
+            'image' => ['required', 'image', 'mimes:jpg,png,jpeg,gif', 'max:128', 'dimensions:max_width=600,max_height=600'],
             'name' => 'required|min:5|max:255',
             'contact' => 'required|unique:students|digits:10',
             'email' => 'required|unique:students|email',
@@ -108,17 +108,17 @@ class StudentController extends Controller
             'password' => 'required|min:8|confirmed',
             'status' => 'required',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             try {
-                while(true) {
-                    $registration_number='SRN-'.random_int(1000000, 9999999);
-                    if (!Student::where('registration_number',$registration_number)->exists()) {
+                while (true) {
+                    $registration_number = 'SRN-' . random_int(1000000, 9999999);
+                    if (!Student::where('registration_number', $registration_number)->exists()) {
                         break;
                     }
                 }
                 $get_name = mb_substr(str_replace(' ', '', $request->name), 0, 5);
-                $get_contact = mb_substr($request->contact,-5);
-                $studentData=array(
+                $get_contact = mb_substr($request->contact, -5);
+                $studentData = array(
                     'name' => $request->name,
                     'contact' => $request->contact,
                     'email' => $request->email,
@@ -129,20 +129,20 @@ class StudentController extends Controller
                     'city_id' => $request->city,
                     'password' => Hash::make($request->password),
                     'registration_number' => $registration_number,
-                    'referral_code' => $get_name.$get_contact,
+                    'referral_code' => $get_name . $get_contact,
                     'wallet_amount' => 0,
                     'status' => $request->status,
                 );
-                if($request->hasFile('image')) {
-                    $studentData['image'] = $request->image->store('students/'.$registration_number);
+                if ($request->hasFile('image')) {
+                    $studentData['image'] = $request->image->store('students/' . $registration_number);
                 }
                 $student = Student::create($studentData);
-                for($i=0;$i<count($student_documents);$i++) {
-                    if(isset($student_documents[$i])){
+                for ($i = 0; $i < count($student_documents); $i++) {
+                    if (isset($student_documents[$i])) {
                         StudentDocument::create([
                             'student_id' => $student->id,
                             'name' => $student_document_names[$i],
-                            'document' => $student_documents[$i]->store('students/'.$registration_number.'/documents'),
+                            'document' => $student_documents[$i]->store('students/' . $registration_number . '/documents'),
                         ]);
                     }
                 }
@@ -152,14 +152,14 @@ class StudentController extends Controller
             } catch (\Exception $ex) {
                 return response()->json([
                     'success' => false,
-                    'msgText' =>$ex->getMessage(),
+                    'msgText' => $ex->getMessage(),
                 ]);
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
@@ -167,28 +167,28 @@ class StudentController extends Controller
     public function show($id)
     {
         try {
-            $student=Student::findOrFail($id);
+            $student = Student::findOrFail($id);
             return view('admin.student.view-student')->with([
                 'student' => $student,
             ]);
-        } catch(\Exception $ex) {
-            return redirect(route('admin.manage-student.index'))->with('error','Error Encountered '.$ex->getMessage());
+        } catch (\Exception $ex) {
+            return redirect(route('admin.manage-student.index'))->with('error', 'Error Encountered ' . $ex->getMessage());
         }
     }
 
     public function edit($id)
     {
-        try{
+        try {
             $student = Student::findOrFail($id);
-            $states = State::where('country_id','101')->get();
-            $cities = City::where('state_id',$student->state_id)->get();
+            $states = State::where('country_id', '101')->get();
+            $cities = City::where('state_id', $student->state_id)->get();
             return view('admin.student.edit-student')->with([
                 'student' => $student,
                 'states' => $states,
                 'cities' => $cities,
             ]);
-        } catch(\Exception $ex) {
-            return redirect(route('admin.manage-student.index'))->with('error','Error Encountered '.$ex->getMessage());
+        } catch (\Exception $ex) {
+            return redirect(route('admin.manage-student.index'))->with('error', 'Error Encountered ' . $ex->getMessage());
         }
     }
 
@@ -196,22 +196,22 @@ class StudentController extends Controller
     {
         $requestData = $request->all();
         $student_documents = $request->student_documents;
-        $student_document_names = explode(',',$request->student_document_name);
+        $student_document_names = explode(',', $request->student_document_name);
         $validator = Validator::make($requestData, [
-            'image' => ['nullable','image','mimes:jpg,png,jpeg,gif','max:128','dimensions:max_width=600,max_height=600'],
+            'image' => ['nullable', 'image', 'mimes:jpg,png,jpeg,gif', 'max:128', 'dimensions:max_width=600,max_height=600'],
             'name' => 'required',
-            "email"=>["required",Rule::unique('students','email')->ignore($id),"email"],
-            "contact"=>["required",Rule::unique('students','contact')->ignore($id),"digits:10"],
+            "email" => ["required", Rule::unique('students', 'email')->ignore($id), "email"],
+            "contact" => ["required", Rule::unique('students', 'contact')->ignore($id), "digits:10"],
             'dob' => 'required',
             'gender' => 'required',
             'address' => 'required',
             'state' => 'required',
             'city' => 'required',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             try {
                 $student = Student::findOrFail($id);
-                $studentData=array(
+                $studentData = array(
                     'name' => $request->name,
                     'contact' => $request->contact,
                     'email' => $request->email,
@@ -221,17 +221,17 @@ class StudentController extends Controller
                     'state_id' => $request->state,
                     'city_id' => $request->city,
                 );
-                if($request->hasFile('image')) {
-                    $studentData['image']=$request->image->store('students/'.$student->registration_number);
+                if ($request->hasFile('image')) {
+                    $studentData['image'] = $request->image->store('students/' . $student->registration_number);
                     Storage::delete($student->image);
                 }
                 $student->update($studentData);
-                for($i=0;$i<count($student_documents);$i++) {
-                    if(isset($student_documents[$i])){
+                for ($i = 0; $i < count($student_documents); $i++) {
+                    if (isset($student_documents[$i])) {
                         StudentDocument::create([
                             'student_id' => $student->id,
                             'name' => $student_document_names[$i],
-                            'document' => $student_documents[$i]->store('students/'.$student->registration_number.'/documents'),
+                            'document' => $student_documents[$i]->store('students/' . $student->registration_number . '/documents'),
                         ]);
                     }
                 }
@@ -241,14 +241,14 @@ class StudentController extends Controller
             } catch (\Exception $ex) {
                 return response()->json([
                     'success' => false,
-                    'msgText' =>$ex->getMessage(),
+                    'msgText' => $ex->getMessage(),
                 ]);
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
@@ -259,16 +259,16 @@ class StudentController extends Controller
         try {
             $student = Student::findOrFail($id);
             $student->delete();
-            StudentCart::where('student_id',$student->id)->delete();
-            StudentDocument::where('student_id',$student->id)->delete();
-            StudentEmail::where('student_id',$student->id)->delete();
-            StudentMessage::where('student_id',$student->id)->delete();
-            Studentpackage::where('student_id',$student->id)->delete();
-            Studentpackagedetail::where('student_id',$student->id)->delete();
-            StudentPackageTest::where('student_id',$student->id)->delete();
-            StudentPackageTestQuestion::where('student_id',$student->id)->delete();
-            StudentTest::where('student_id',$student->id)->delete();
-            StudentTestResult::where('student_id',$student->id)->delete();
+            StudentCart::where('student_id', $student->id)->delete();
+            StudentDocument::where('student_id', $student->id)->delete();
+            StudentEmail::where('student_id', $student->id)->delete();
+            StudentMessage::where('student_id', $student->id)->delete();
+            Studentpackage::where('student_id', $student->id)->delete();
+            Studentpackagedetail::where('student_id', $student->id)->delete();
+            StudentPackageTest::where('student_id', $student->id)->delete();
+            StudentPackageTestQuestion::where('student_id', $student->id)->delete();
+            StudentTest::where('student_id', $student->id)->delete();
+            StudentTestResult::where('student_id', $student->id)->delete();
             DB::commit();
             return response()->json([
                 'success' => true,
@@ -281,15 +281,15 @@ class StudentController extends Controller
             ]);
         }
     }
-public function managestudentlogout($id)
+    public function managestudentlogout($id)
     {
-        
+
         try {
             $student = Student::findOrFail($id);
             $student->update([
                 // 'loggedin_at'=> NULL,
-                'session_identifier'=>NULL,
-                ]);
+                'session_identifier' => NULL,
+            ]);
             return response()->json([
                 'success' => true,
             ]);
@@ -303,22 +303,20 @@ public function managestudentlogout($id)
     }
     public function fetchcitybystate(Request $request)
     {
-        if($request->filled('id')){
-            try{
-                $city=City::where('state_id',$request->id)->get();
+        if ($request->filled('id')) {
+            try {
+                $city = City::where('state_id', $request->id)->get();
                 return response()->json([
                     'msgCode' => '200',
-                    'html' => view('admin.ajax.cityoptions')->with('cities',$city)->render(),
+                    'html' => view('admin.ajax.cityoptions')->with('cities', $city)->render(),
                 ]);
-            }
-            catch(\Exception $ex){
+            } catch (\Exception $ex) {
                 return response()->json([
                     'msgCode' => '400',
                     'msgText' => $ex->getMessage(),
                 ]);
             }
-        }
-        else{
+        } else {
             return response()->json([
                 'msgCode' => '400',
                 'msgText' => 'No State Selected',
@@ -328,22 +326,20 @@ public function managestudentlogout($id)
 
     public function fetchpackagebycourse(Request $request)
     {
-        if($request->filled('id')){
-            try{
-                $packages = Testpackage::where('course_id',$request->id)->get();
+        if ($request->filled('id')) {
+            try {
+                $packages = Testpackage::where('course_id', $request->id)->get();
                 return response()->json([
                     'msgCode' => '200',
-                    'html' => view('admin.ajax.packageoptions')->with('packages',$packages)->render(),
+                    'html' => view('admin.ajax.packageoptions')->with('packages', $packages)->render(),
                 ]);
-            }
-            catch(\Exception $ex){
+            } catch (\Exception $ex) {
                 return response()->json([
                     'msgCode' => '400',
                     'msgText' => $ex->getMessage(),
                 ]);
             }
-        }
-        else{
+        } else {
             return response()->json([
                 'msgCode' => '400',
                 'msgText' => 'No Course Selected',
@@ -359,35 +355,35 @@ public function managestudentlogout($id)
     public function importstudent(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'file'=>'required|mimes:xlsx,xls',
+            'file' => 'required|mimes:xlsx,xls',
         ]);
-        if($validator->passes()){
-            try{
+        if ($validator->passes()) {
+            try {
                 $data = array();
                 $import = new StudentsImport($data);
                 $import->import($request->file);
-                if(count($import->failures())>0){
+                if (count($import->failures()) > 0) {
                     foreach ($import->failures() as $failure) {
-                        $error[]=array(
-                            'row'=>$failure->row(), // Row that went wrong
-                            'attribute'=>$failure->attribute(), // Either heading key (if using heading row concern) or column index
-                            'error'=>$failure->errors(), // Actual error messages from Laravel validator
-                            'value'=>$failure->values(), // The values of the row that has failed.
+                        $error[] = array(
+                            'row' => $failure->row(), // Row that went wrong
+                            'attribute' => $failure->attribute(), // Either heading key (if using heading row concern) or column index
+                            'error' => $failure->errors(), // Actual error messages from Laravel validator
+                            'value' => $failure->values(), // The values of the row that has failed.
                         );
                     }
-                    Excel::store(new StudentserrorExport($error),'errors/studentuploaderrors.xlsx');
+                    Excel::store(new StudentserrorExport($error), 'errors/studentuploaderrors.xlsx');
                     return response()->json([
                         'success' => false,
                         'code' => 421,
-                        'msgText'=>'Uploaded With Errors',
-                        'link'=>'<a href="'.asset('storage/errors/studentuploaderrors.xlsx').'" download>Download</a>',
+                        'msgText' => 'Uploaded With Errors',
+                        'link' => '<a href="' . asset('storage/errors/studentuploaderrors.xlsx') . '" download>Download</a>',
                     ]);
                 }
                 return response()->json([
                     'success' => true,
-                    'msgText'=>'Upload Successfull',
+                    'msgText' => 'Upload Successfull',
                 ]);
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 return response()->json([
                     'success' => false,
                     'msgText' => $ex->getMessage(),
@@ -395,9 +391,9 @@ public function managestudentlogout($id)
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
@@ -412,41 +408,41 @@ public function managestudentlogout($id)
         $request->validate([
             'downloadtype' => [
                 'required',
-                Rule::in(['pdf','csv']),
+                Rule::in(['pdf', 'csv']),
             ],
         ]);
-        if($request->downloadtype==='pdf'){
-            return Excel::download(new StudentsExport(), 'students.pdf',\Maatwebsite\Excel\Excel::DOMPDF);
+        if ($request->downloadtype === 'pdf') {
+            return Excel::download(new StudentsExport(), 'students.pdf', \Maatwebsite\Excel\Excel::DOMPDF);
         } else {
-            return Excel::download(new StudentsExport(), 'students.csv',\Maatwebsite\Excel\Excel::CSV);
+            return Excel::download(new StudentsExport(), 'students.csv', \Maatwebsite\Excel\Excel::CSV);
         }
     }
 
     public function viewstudentreport($id)
     {
-        try{
-            $student=Student::findOrFail($id);
-            $student_tests=StudentTest::where('student_id',$student->id)->get();
+        try {
+            $student = Student::findOrFail($id);
+            $student_tests = StudentTest::where('student_id', $student->id)->get();
             return view('admin.student.student-report')->with([
-                'student'=>$student,
-                'student_tests'=>$student_tests,
+                'student' => $student,
+                'student_tests' => $student_tests,
             ]);
-        } catch(\Exception $ex) {
-            return redirect(route('admin.manage-student.index'))->with('error','Error Encountered '.$ex->getMessage());
+        } catch (\Exception $ex) {
+            return redirect(route('admin.manage-student.index'))->with('error', 'Error Encountered ' . $ex->getMessage());
         }
     }
 
     public function viewstudentreportdetail($id)
     {
-        try{
-            $studenttest=Studenttest::findOrFail($id);
-            $studenttestdetails=Studenttestdetailquestion::where('studenttest_id',$studenttest->id)->get();
+        try {
+            $studenttest = Studenttest::findOrFail($id);
+            $studenttestdetails = Studenttestdetailquestion::where('studenttest_id', $studenttest->id)->get();
             return view('admin.student.student-test-report-detail')->with([
-                'studenttest'=>$studenttest,
-                'studenttestdetails'=>$studenttestdetails
+                'studenttest' => $studenttest,
+                'studenttestdetails' => $studenttestdetails
             ]);
         } catch (\Exception $ex) {
-            return redirect(route('admin.manage-student.index'))->with('error','Error Encountered '.$ex->getMessage());
+            return redirect(route('admin.manage-student.index'))->with('error', 'Error Encountered ' . $ex->getMessage());
         }
     }
 
@@ -455,490 +451,493 @@ public function managestudentlogout($id)
         try {
             Student::findOrFail($id);
             return view('admin.student.view-test-report');
-        } catch(\Exception $ex) {
-            return redirect(route('admin.manage-student.index'))->with('error','Error Encountered '.$ex->getMessage());
-        }
-    }
-    
-private function applyCommonFilters($query, Request $request, $statusColumn = 'order_status')
-{
-    if ($request->filled('from_date')) {
-        $query->whereDate('created_at', '>=', $request->from_date);
-    }
-
-    if ($request->filled('to_date')) {
-        $query->whereDate('created_at', '<=', $request->to_date);
-    }
-
-    if ($request->filled('payment_status')) {
-        $query->where('payment_status', $request->payment_status);
-    }
-
-    // 🔍 SEARCH
-    if ($request->filled('search')) {
-        $search = $request->search;
-
-        $query->where(function ($q) use ($search) {
-            $q->where('order_number', 'like', "%{$search}%")
-              ->orWhereHas('student', function ($s) use ($search) {
-                  $s->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('contact', 'like', "%{$search}%");
-              });
-        });
-    }
-
-    // ✅ CANCELLED / DELETED FILTER
-    if ($request->filled('order_state')) {
-
-        if ($request->order_state === 'cancelled') {
-            $query->where($statusColumn, 'cancelled');
-        }
-
-        if ($request->order_state === 'deleted') {
-            $query->whereNotNull('deleted_at');
+        } catch (\Exception $ex) {
+            return redirect(route('admin.manage-student.index'))->with('error', 'Error Encountered ' . $ex->getMessage());
         }
     }
 
-    return $query;
-}
+    private function applyCommonFilters($query, Request $request, $statusColumn = 'order_status')
+    {
+        if ($request->filled('from_date')) {
+            $query->whereDate('created_at', '>=', $request->from_date);
+        }
 
+        if ($request->filled('to_date')) {
+            $query->whereDate('created_at', '<=', $request->to_date);
+        }
 
-public function manageallorders(Request $request)
-{
-    $type = $request->get('type', 'all');
+        if ($request->filled('payment_status')) {
+            $query->where('payment_status', $request->payment_status);
+        }
 
-    switch ($type) {
+        // 🔍 SEARCH
+        if ($request->filled('search')) {
+            $search = $request->search;
 
-         case 'test-series':
-        case 'series':
-            $orders = Studentpackage::where('type', 'series')
-                ->whereHas('student');
-            $orders = $this->applyCommonFilters($orders, $request)
-                ->latest()
-                ->paginate(10);
-                
-            $orders->getCollection()->transform(
-                fn ($o) => normalizeOrder($o, 'test-series')
-            );
-           
-            break;
+            $query->where(function ($q) use ($search) {
+                $q->where('order_number', 'like', "%{$search}%")
+                    ->orWhereHas('student', function ($s) use ($search) {
+                        $s->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%")
+                            ->orWhere('contact', 'like', "%{$search}%");
+                    });
+            });
+        }
 
-        case 'single-papers':
-        case 'single_paper':
-            $orders = Studentpackage::where('type', 'single_paper')
-                ->whereHas('student');
-            $orders = $this->applyCommonFilters($orders, $request)
-                ->latest()
-                ->paginate(10);
-                
-            $orders->getCollection()->transform(
-                fn ($o) => normalizeOrder($o, 'single-papers')
-            );
-            break;
+        // ✅ CANCELLED / DELETED FILTER
+        if ($request->filled('order_state')) {
 
-        case 'live-classes':
-            $orders = LiveClassMembershipStudent::whereHas('student');
-            $orders = $this->applyCommonFilters($orders, $request)
-                ->latest()
-                ->paginate(10);
+            if ($request->order_state === 'cancelled') {
+                $query->where($statusColumn, 'cancelled');
+            }
 
-            $orders->getCollection()->transform(
-                fn ($o) => normalizeOrder($o, 'live-classes')
-            );
-            break;
+            if ($request->order_state === 'deleted') {
+                $query->whereNotNull('deleted_at');
+            }
+        }
 
-        case 'teacher-on-call':
-            $orders = StudentTeacherOnCallPackage::whereHas('student');
-            $orders = $this->applyCommonFilters($orders, $request)
-                ->latest()
-                ->paginate(10);
-
-            $orders->getCollection()->transform(
-                fn ($o) => normalizeOrder($o, 'teacher-on-call')
-            );
-            break;
-
-        case 'interviews':
-            $orders = InterviewMembershipStudent::whereHas('student');
-            $orders = $this->applyCommonFilters($orders, $request)
-                ->latest()
-                ->paginate(10);
-
-            $orders->getCollection()->transform(
-                fn ($o) => normalizeOrder($o, 'interviews')
-            );
-            break;
-
-        default:
-
-            $collections = collect()
-
-                ->merge(
-                    Studentpackage::where('type', 'series')
-                        ->whereHas('student')
-                        ->latest()
-                        ->get()
-                        ->map(fn ($o) => normalizeOrder($o, 'test-series'))
-                )
-
-                ->merge(
-                    Studentpackage::where('type', 'single_paper')
-                        ->whereHas('student')
-                        ->latest()
-                        ->get()
-                        ->map(fn ($o) => normalizeOrder($o, 'single-papers'))
-                )
-
-                ->merge(
-                    LiveClassMembershipStudent::whereHas('student')
-                        ->latest()
-                        ->get()
-                        ->map(fn ($o) => normalizeOrder($o, 'live-classes'))
-                )
-
-                ->merge(
-                    StudentTeacherOnCallPackage::whereHas('student')
-                        ->latest()
-                        ->get()
-                        ->map(fn ($o) => normalizeOrder($o, 'teacher-on-call'))
-                )
-
-                ->merge(
-                    InterviewMembershipStudent::whereHas('student')
-                        ->latest()
-                        ->get()
-                        ->map(fn ($o) => normalizeOrder($o, 'interviews'))
-                )
-
-                ->sortByDesc('created_at')
-                ->values();
-
-            $page    = max(1, (int) $request->query('page', 1));
-            $perPage = 10;
-
-            $orders = new \Illuminate\Pagination\LengthAwarePaginator(
-                $collections->slice(($page - 1) * $perPage, $perPage)->values(),
-                $collections->count(),
-                $perPage,
-                $page,
-                [
-                    'path'  => $request->url(),
-                    'query' => $request->query(),
-                ]
-            );
-            break;
+        return $query;
     }
 
-    if ($request->ajax()) {
-        return view('admin.student.ajax.manage-all-orders', compact('orders', 'type'));
+
+    public function manageallorders(Request $request)
+    {
+        $type = $request->get('type', 'all');
+
+        switch ($type) {
+
+            case 'test-series':
+            case 'series':
+                $orders = Studentpackage::where('type', 'series')
+                    ->whereHas('student');
+                $orders = $this->applyCommonFilters($orders, $request)
+                    ->latest()
+                    ->paginate(10);
+
+                $orders->getCollection()->transform(
+                    fn($o) => normalizeOrder($o, 'test-series')
+                );
+
+                break;
+
+            case 'single-papers':
+            case 'single_paper':
+                $orders = Studentpackage::where('type', 'single_paper')
+                    ->whereHas('student');
+                $orders = $this->applyCommonFilters($orders, $request)
+                    ->latest()
+                    ->paginate(10);
+
+                $orders->getCollection()->transform(
+                    fn($o) => normalizeOrder($o, 'single-papers')
+                );
+                break;
+
+            case 'live-classes':
+                $orders = LiveClassMembershipStudent::whereHas('student');
+                $orders = $this->applyCommonFilters($orders, $request)
+                    ->latest()
+                    ->paginate(10);
+
+                $orders->getCollection()->transform(
+                    fn($o) => normalizeOrder($o, 'live-classes')
+                );
+                break;
+
+            case 'teacher-on-call':
+                $orders = StudentTeacherOnCallPackage::whereHas('student');
+                $orders = $this->applyCommonFilters($orders, $request)
+                    ->latest()
+                    ->paginate(10);
+
+                $orders->getCollection()->transform(
+                    fn($o) => normalizeOrder($o, 'teacher-on-call')
+                );
+                break;
+
+            case 'interviews':
+                $orders = InterviewMembershipStudent::whereHas('student');
+                $orders = $this->applyCommonFilters($orders, $request)
+                    ->latest()
+                    ->paginate(10);
+
+                $orders->getCollection()->transform(
+                    fn($o) => normalizeOrder($o, 'interviews')
+                );
+                break;
+
+            default:
+
+                $collections = collect()
+
+                    ->merge(
+                        Studentpackage::where('type', 'series')
+                            ->whereHas('student')
+                            ->latest()
+                            ->get()
+                            ->map(fn($o) => normalizeOrder($o, 'test-series'))
+                    )
+
+                    ->merge(
+                        Studentpackage::where('type', 'single_paper')
+                            ->whereHas('student')
+                            ->latest()
+                            ->get()
+                            ->map(fn($o) => normalizeOrder($o, 'single-papers'))
+                    )
+
+                    ->merge(
+                        LiveClassMembershipStudent::whereHas('student')
+                            ->latest()
+                            ->get()
+                            ->map(fn($o) => normalizeOrder($o, 'live-classes'))
+                    )
+
+                    ->merge(
+                        StudentTeacherOnCallPackage::whereHas('student')
+                            ->latest()
+                            ->get()
+                            ->map(fn($o) => normalizeOrder($o, 'teacher-on-call'))
+                    )
+
+                    ->merge(
+                        InterviewMembershipStudent::whereHas('student')
+                            ->latest()
+                            ->get()
+                            ->map(fn($o) => normalizeOrder($o, 'interviews'))
+                    )
+
+                    ->sortByDesc('created_at')
+                    ->values();
+
+                $page = max(1, (int) $request->query('page', 1));
+                $perPage = 10;
+
+                $orders = new \Illuminate\Pagination\LengthAwarePaginator(
+                    $collections->slice(($page - 1) * $perPage, $perPage)->values(),
+                    $collections->count(),
+                    $perPage,
+                    $page,
+                    [
+                        'path' => $request->url(),
+                        'query' => $request->query(),
+                    ]
+                );
+                break;
+        }
+
+        if ($request->ajax()) {
+            return view('admin.student.ajax.manage-all-orders', compact('orders', 'type'));
+        }
+
+        return view('admin.student.manage-all-orders', compact('orders', 'type'));
     }
 
-    return view('admin.student.manage-all-orders', compact('orders', 'type'));
-}
+    public function manageCancelledDeletedOrders(Request $request)
+    {
+        $type = $request->get('type', 'all');
 
-public function manageCancelledDeletedOrders(Request $request)
-{
-    $type = $request->get('type', 'all');
+        switch ($type) {
 
-    switch ($type) {
+            /* =======================
+               TEST SERIES / SINGLE
+            ======================= */
+            case 'test-series':
+            case 'series':
+            case 'single-papers':
+            case 'single_paper':
 
-        /* =======================
-           TEST SERIES / SINGLE
-        ======================= */
-        case 'test-series':
-        case 'series':
-        case 'single-papers':
-        case 'single_paper':
+                $query = Studentpackage::withTrashed()
+                    ->whereHas('student')
+                    ->whereIn('type', ['series', 'single_paper'])
+                    ->where(function ($q) {
+                        $q->where('order_status', 'cancelled')
+                            ->orWhereNotNull('deleted_at');
+                    });
 
-            $query = Studentpackage::withTrashed()
-                ->whereHas('student')
-                ->whereIn('type', ['series', 'single_paper'])
-                ->where(function ($q) {
-                    $q->where('order_status', 'cancelled')
-                      ->orWhereNotNull('deleted_at');
-                });
+                $query = $this->applyCommonFilters($query, $request, 'order_status');
 
-            $query = $this->applyCommonFilters($query, $request, 'order_status');
+                $orders = $query->latest()->paginate(10);
 
-            $orders = $query->latest()->paginate(10);
-
-            $orders->getCollection()->transform(
-                fn ($o) =>
+                $orders->getCollection()->transform(
+                    fn($o) =>
                     normalizeOrder(
                         $o,
                         $o->type === 'series' ? 'test-series' : 'single-papers'
                     )
-            );
-            break;
+                );
+                break;
 
-        /* =======================
-           LIVE CLASSES
-        ======================= */
-        case 'live-classes':
+            /* =======================
+               LIVE CLASSES
+            ======================= */
+            case 'live-classes':
 
-            $query = LiveClassMembershipStudent::withTrashed()
-                ->whereHas('student')
-                ->where(function ($q) {
-                    $q->where('status', 'cancelled')
-                      ->orWhereNotNull('deleted_at');
-                });
+                $query = LiveClassMembershipStudent::withTrashed()
+                    ->whereHas('student')
+                    ->where(function ($q) {
+                        $q->where('status', 'cancelled')
+                            ->orWhereNotNull('deleted_at');
+                    });
 
-            $query = $this->applyCommonFilters($query, $request, 'status');
+                $query = $this->applyCommonFilters($query, $request, 'status');
 
-            $orders = $query->latest()->paginate(10);
+                $orders = $query->latest()->paginate(10);
 
-            $orders->getCollection()->transform(
-                fn ($o) => normalizeOrder($o, 'live-classes')
-            );
-            break;
+                $orders->getCollection()->transform(
+                    fn($o) => normalizeOrder($o, 'live-classes')
+                );
+                break;
 
-        /* =======================
-           TEACHER ON CALL
-        ======================= */
-        case 'teacher-on-call':
+            /* =======================
+               TEACHER ON CALL
+            ======================= */
+            case 'teacher-on-call':
 
-            $query = StudentTeacherOnCallPackage::withTrashed()
-                ->whereHas('student')
-                ->where(function ($q) {
-                    $q->where('order_status', 'cancelled')
-                      ->orWhereNotNull('deleted_at');
-                });
+                $query = StudentTeacherOnCallPackage::withTrashed()
+                    ->whereHas('student')
+                    ->where(function ($q) {
+                        $q->where('order_status', 'cancelled')
+                            ->orWhereNotNull('deleted_at');
+                    });
 
-            $query = $this->applyCommonFilters($query, $request, 'order_status');
+                $query = $this->applyCommonFilters($query, $request, 'order_status');
 
-            $orders = $query->latest()->paginate(10);
+                $orders = $query->latest()->paginate(10);
 
-            $orders->getCollection()->transform(
-                fn ($o) => normalizeOrder($o, 'teacher-on-call')
-            );
-            break;
+                $orders->getCollection()->transform(
+                    fn($o) => normalizeOrder($o, 'teacher-on-call')
+                );
+                break;
 
-        /* =======================
-           INTERVIEWS
-        ======================= */
-        case 'interviews':
+            /* =======================
+               INTERVIEWS
+            ======================= */
+            case 'interviews':
 
-            $query = InterviewMembershipStudent::withTrashed()
-                ->whereHas('student')
-                ->where(function ($q) {
-                    $q->where('status', 'cancelled')
-                      ->orWhereNotNull('deleted_at');
-                });
+                $query = InterviewMembershipStudent::withTrashed()
+                    ->whereHas('student')
+                    ->where(function ($q) {
+                        $q->where('status', 'cancelled')
+                            ->orWhereNotNull('deleted_at');
+                    });
 
-            $query = $this->applyCommonFilters($query, $request, 'status');
+                $query = $this->applyCommonFilters($query, $request, 'status');
 
-            $orders = $query->latest()->paginate(10);
+                $orders = $query->latest()->paginate(10);
 
-            $orders->getCollection()->transform(
-                fn ($o) => normalizeOrder($o, 'interviews')
-            );
-            break;
+                $orders->getCollection()->transform(
+                    fn($o) => normalizeOrder($o, 'interviews')
+                );
+                break;
 
-        /* =======================
-           ALL TYPES (MERGED)
-        ======================= */
-        default:
+            /* =======================
+               ALL TYPES (MERGED)
+            ======================= */
+            default:
 
-            $collections = collect()
+                $collections = collect()
 
-                ->merge(
-                    Studentpackage::withTrashed()
-                        ->whereHas('student')
-                        ->where(function ($q) {
-                            $q->where('order_status', 'cancelled')
-                              ->orWhereNotNull('deleted_at');
-                        })
-                        ->tap(fn ($q) => $this->applyCommonFilters($q, $request, 'order_status'))
-                        ->get()
-                        ->map(fn ($o) =>
-                            normalizeOrder(
-                                $o,
-                                $o->type === 'series' ? 'test-series' : 'single-papers'
+                    ->merge(
+                        Studentpackage::withTrashed()
+                            ->whereHas('student')
+                            ->where(function ($q) {
+                                $q->where('order_status', 'cancelled')
+                                    ->orWhereNotNull('deleted_at');
+                            })
+                            ->tap(fn($q) => $this->applyCommonFilters($q, $request, 'order_status'))
+                            ->get()
+                            ->map(
+                                fn($o) =>
+                                normalizeOrder(
+                                    $o,
+                                    $o->type === 'series' ? 'test-series' : 'single-papers'
+                                )
                             )
-                        )
-                )
+                    )
 
-                ->merge(
-                    LiveClassMembershipStudent::withTrashed()
-                        ->whereHas('student')
-                        ->where(function ($q) {
-                            $q->where('status', 'cancelled')
-                              ->orWhereNotNull('deleted_at');
-                        })
-                        ->tap(fn ($q) => $this->applyCommonFilters($q, $request, 'status'))
-                        ->get()
-                        ->map(fn ($o) => normalizeOrder($o, 'live-classes'))
-                )
+                    ->merge(
+                        LiveClassMembershipStudent::withTrashed()
+                            ->whereHas('student')
+                            ->where(function ($q) {
+                                $q->where('status', 'cancelled')
+                                    ->orWhereNotNull('deleted_at');
+                            })
+                            ->tap(fn($q) => $this->applyCommonFilters($q, $request, 'status'))
+                            ->get()
+                            ->map(fn($o) => normalizeOrder($o, 'live-classes'))
+                    )
 
-                ->merge(
-                    StudentTeacherOnCallPackage::withTrashed()
-                        ->whereHas('student')
-                        ->where(function ($q) {
-                            $q->where('order_status', 'cancelled')
-                              ->orWhereNotNull('deleted_at');
-                        })
-                        ->tap(fn ($q) => $this->applyCommonFilters($q, $request, 'order_status'))
-                        ->get()
-                        ->map(fn ($o) => normalizeOrder($o, 'teacher-on-call'))
-                )
+                    ->merge(
+                        StudentTeacherOnCallPackage::withTrashed()
+                            ->whereHas('student')
+                            ->where(function ($q) {
+                                $q->where('order_status', 'cancelled')
+                                    ->orWhereNotNull('deleted_at');
+                            })
+                            ->tap(fn($q) => $this->applyCommonFilters($q, $request, 'order_status'))
+                            ->get()
+                            ->map(fn($o) => normalizeOrder($o, 'teacher-on-call'))
+                    )
 
-                ->merge(
-                    InterviewMembershipStudent::withTrashed()
-                        ->whereHas('student')
-                        ->where(function ($q) {
-                            $q->where('status', 'cancelled')
-                              ->orWhereNotNull('deleted_at');
-                        })
-                        ->tap(fn ($q) => $this->applyCommonFilters($q, $request, 'status'))
-                        ->get()
-                        ->map(fn ($o) => normalizeOrder($o, 'interviews'))
-                )
+                    ->merge(
+                        InterviewMembershipStudent::withTrashed()
+                            ->whereHas('student')
+                            ->where(function ($q) {
+                                $q->where('status', 'cancelled')
+                                    ->orWhereNotNull('deleted_at');
+                            })
+                            ->tap(fn($q) => $this->applyCommonFilters($q, $request, 'status'))
+                            ->get()
+                            ->map(fn($o) => normalizeOrder($o, 'interviews'))
+                    )
 
-                ->sortByDesc('created_at')
-                ->values();
+                    ->sortByDesc('created_at')
+                    ->values();
 
-            $page    = max(1, (int) $request->query('page', 1));
-            $perPage = 10;
+                $page = max(1, (int) $request->query('page', 1));
+                $perPage = 10;
 
-            $orders = new \Illuminate\Pagination\LengthAwarePaginator(
-                $collections->slice(($page - 1) * $perPage, $perPage)->values(),
-                $collections->count(),
-                $perPage,
-                $page,
-                [
-                    'path'  => $request->url(),
-                    'query' => $request->query(),
-                ]
-            );
-            break;
+                $orders = new \Illuminate\Pagination\LengthAwarePaginator(
+                    $collections->slice(($page - 1) * $perPage, $perPage)->values(),
+                    $collections->count(),
+                    $perPage,
+                    $page,
+                    [
+                        'path' => $request->url(),
+                        'query' => $request->query(),
+                    ]
+                );
+                break;
+        }
+
+        if ($request->ajax()) {
+            return view('admin.student.ajax.manage-cancelled-orders', compact('orders', 'type'));
+        }
+
+        return view('admin.student.manage-cancelled-orders', compact('orders', 'type'));
     }
 
-    if ($request->ajax()) {
-        return view('admin.student.ajax.manage-cancelled-orders', compact('orders', 'type'));
-    }
 
-    return view('admin.student.manage-cancelled-orders', compact('orders', 'type'));
-}
-
-
-    public function approvestudentpackage(Request $request,$id)
+    public function approvestudentpackage(Request $request, $id)
     {
         try {
-            $studentpackage=Studentpackage::findOrFail($id);
-            Studentpackage::where('id',$studentpackage->id)->update([
-                'status'=>'approved',
-                'packagestatus'=>'active',
+            $studentpackage = Studentpackage::findOrFail($id);
+            Studentpackage::where('id', $studentpackage->id)->update([
+                'status' => 'approved',
+                'packagestatus' => 'active',
             ]);
-            Studenttransaction::where('transaction_number',$studentpackage->transaction_number)->update([
-                'status'=>'success'
+            Studenttransaction::where('transaction_number', $studentpackage->transaction_number)->update([
+                'status' => 'success'
             ]);
-            return redirect(route('admin.manage-student-package'))->with('success','Approved Successfully');
-        } catch(\Exception $ex) {
-            return redirect(route('admin.manage-student-package'))->with('error','Error Encountered '.$ex->getMessage());
+            return redirect(route('admin.manage-student-package'))->with('success', 'Approved Successfully');
+        } catch (\Exception $ex) {
+            return redirect(route('admin.manage-student-package'))->with('error', 'Error Encountered ' . $ex->getMessage());
         }
     }
 
     public function editstudenttestdetailmarks($id)
     {
-        try{
-            $studenttestdetail=StudentTestDetail::findOrFail($id);
+        try {
+            $studenttestdetail = StudentTestDetail::findOrFail($id);
             return response()->json([
-                'success'=>True,
-                'html'=>view('admin.ajax.edit-studenttestdetail-marks')->with([
-                    'studenttestdetail'=>$studenttestdetail
+                'success' => True,
+                'html' => view('admin.ajax.edit-studenttestdetail-marks')->with([
+                    'studenttestdetail' => $studenttestdetail
                 ])->render()
             ]);
-        } catch(\Exception $ex) {
+        } catch (\Exception $ex) {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'msgText' => $ex->getMessage(),
             ]);
         }
     }
 
-    public function updatestudenttestdetailmarks(Request $request,$id)
+    public function updatestudenttestdetailmarks(Request $request, $id)
     {
         $requestData = $request->all();
         $validator = Validator::make($requestData, [
-            'marks'=>"required|gte:0"
+            'marks' => "required|gte:0"
         ]);
-        if($validator->passes()) {
-            $studenttestdetail=StudentTestDetail::findOrFail($id);
+        if ($validator->passes()) {
+            $studenttestdetail = StudentTestDetail::findOrFail($id);
             $studenttestdetail->update([
-                'marks'=>$request->marks
+                'marks' => $request->marks
             ]);
             return response()->json([
-                'success'=>true,
+                'success' => true,
             ]);
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
 
     public function generatestudentresult($id)
     {
-        try{
-            $studenttest=Studenttest::findOrFail($id);
-            $studenttestresult=Studenttestresult::where('studenttest_id',$studenttest->id)->first();
-            if($studenttestresult){
-                $totalpositivemarksobtained=Studenttestdetail::where('studenttest_id',$studenttest->id)->get()->SUM('marks');
-                $data = array([
-                    'totalmarksobtained' => $totalpositivemarksobtained,
-                    'totalfinalmarks' => $totalpositivemarksobtained-$studenttestresult->totalmarksdeducted
-                ]);
+        try {
+            $studenttest = Studenttest::findOrFail($id);
+            $studenttestresult = Studenttestresult::where('studenttest_id', $studenttest->id)->first();
+            if ($studenttestresult) {
+                $totalpositivemarksobtained = Studenttestdetail::where('studenttest_id', $studenttest->id)->get()->SUM('marks');
+                $data = array(
+                    [
+                        'totalmarksobtained' => $totalpositivemarksobtained,
+                        'totalfinalmarks' => $totalpositivemarksobtained - $studenttestresult->totalmarksdeducted
+                    ]
+                );
                 $studenttestresult->update($data);
                 $studenttest->update([
                     'resultstatus' => 'generated'
                 ]);
             } else {
-                return redirect(route('admin.manage-student.index'))->with('error','Unable to Generated result');
+                return redirect(route('admin.manage-student.index'))->with('error', 'Unable to Generated result');
             }
-            return redirect(route('admin.manage-student.index'))->with('success','Result Generated');
-        } catch(\Exception $ex) {
-            return redirect(route('admin.manage-student.index'))->with('error','Error Encountered '.$ex->getMessage());
+            return redirect(route('admin.manage-student.index'))->with('success', 'Result Generated');
+        } catch (\Exception $ex) {
+            return redirect(route('admin.manage-student.index'))->with('error', 'Error Encountered ' . $ex->getMessage());
         }
     }
 
-    public function fetchstudentsubjectsbyboardandgrade($board,$grade)
+    public function fetchstudentsubjectsbyboardandgrade($board, $grade)
     {
-        try{
+        try {
             $board = Board::findOrFail($board);
             $grade = Grade::findOrFail($grade);
-            $subjects =Subject::where('board_id',$board->id)->where('grade_id',$grade->id)->where('disabled','no')->get();
+            $subjects = Subject::where('board_id', $board->id)->where('grade_id', $grade->id)->where('disabled', 'no')->get();
             return response()->json([
                 "success" => True,
                 "html" => view('admin.ajax.student-subject-options')->with([
                     'subjects' => $subjects,
                 ])->render(),
             ]);
-        } catch(\Exception $ex){
+        } catch (\Exception $ex) {
             return response()->json([
                 'success' => false,
-                'msgText' =>$ex->getMessage(),
+                'msgText' => $ex->getMessage(),
             ]);
         }
     }
 
     public function fetchstudentsubjectsbycourse($course)
     {
-        try{
+        try {
             $course = Course::findOrFail($course);
-            $subjects =Subject::where('course_id',$course->id)->where('disabled','no')->get();
+            $subjects = Subject::where('course_id', $course->id)->where('disabled', 'no')->get();
             return response()->json([
                 "success" => True,
                 "html" => view('admin.ajax.student-subject-options')->with([
                     'subjects' => $subjects,
                 ])->render(),
             ]);
-        } catch(\Exception $ex){
+        } catch (\Exception $ex) {
             return response()->json([
                 'success' => false,
-                'msgText' =>$ex->getMessage(),
+                'msgText' => $ex->getMessage(),
             ]);
         }
     }
@@ -955,23 +954,23 @@ public function manageCancelledDeletedOrders(Request $request)
             'course' => 'required_if:exam_type,course_wise',
             'subject' => 'required',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             try {
                 $exam_type = $request->exam_type;
-                $subject_ids = array_values(array_filter(explode(',',$request->subject)));
-                if($exam_type == 'board_wise') {
+                $subject_ids = array_values(array_filter(explode(',', $request->subject)));
+                if ($exam_type == 'board_wise') {
                     $board = Board::findOrFail($request->board);
                     $grade = Grade::findOrFail($request->grade);
-                    $testpackages = TestPackage::where('testlanguage',$request->package_language)
-                    ->where('exam_type',$exam_type)->where('board_id',$board->id)
-                    ->where('grade_id',$grade->id)->where('test_type',$request->package_type)
-                    ->where('disabled','no')->get();
+                    $testpackages = TestPackage::where('testlanguage', $request->package_language)
+                        ->where('exam_type', $exam_type)->where('board_id', $board->id)
+                        ->where('grade_id', $grade->id)->where('test_type', $request->package_type)
+                        ->where('disabled', 'no')->get();
                 } else {
                     $course = Course::findOrFail($request->course);
-                    $testpackages = TestPackage::where('testlanguage',$request->package_language)
-                    ->where('exam_type',$exam_type)->where('course_id',$course->id)
-                    ->where('test_type',$request->package_type)
-                    ->where('disabled','no')->get();
+                    $testpackages = TestPackage::where('testlanguage', $request->package_language)
+                        ->where('exam_type', $exam_type)->where('course_id', $course->id)
+                        ->where('test_type', $request->package_type)
+                        ->where('disabled', 'no')->get();
                 }
                 return response()->json([
                     "success" => True,
@@ -979,17 +978,17 @@ public function manageCancelledDeletedOrders(Request $request)
                         'testpackages' => $testpackages,
                     ])->render(),
                 ]);
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 return response()->json([
                     'success' => false,
-                    'msgText' =>$ex->getMessage(),
+                    'msgText' => $ex->getMessage(),
                 ]);
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
@@ -1008,10 +1007,10 @@ public function manageCancelledDeletedOrders(Request $request)
                 'discount_value' => $testpackage->cost - $testpackage->cost_after_discount,
                 "cost_after_discount" => $testpackage->cost_after_discount,
             ]);
-        } catch(\Exception $ex) {
+        } catch (\Exception $ex) {
             return response()->json([
                 'success' => false,
-                'msgText' =>$ex->getMessage(),
+                'msgText' => $ex->getMessage(),
             ]);
         }
     }
@@ -1026,32 +1025,32 @@ public function manageCancelledDeletedOrders(Request $request)
             'exam_category' => 'required',
             'test_series_category' => 'required',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             try {
-                $test_series_categories = array_values(array_filter(explode(',',$request->test_series_category)));
-                $test_series = TestSeries::where('testlanguage',$request->package_language)
-                ->where('test_type',$request->package_type)
-                ->where('exam_category_id',$request->exam_category)
-                ->whereIn('test_series_category_id',$test_series_categories)
-                ->where('disabled','no')
-                ->get();
+                $test_series_categories = array_values(array_filter(explode(',', $request->test_series_category)));
+                $test_series = TestSeries::where('testlanguage', $request->package_language)
+                    ->where('test_type', $request->package_type)
+                    ->where('exam_category_id', $request->exam_category)
+                    ->whereIn('test_series_category_id', $test_series_categories)
+                    ->where('disabled', 'no')
+                    ->get();
                 return response()->json([
                     "success" => True,
                     "html" => view('admin.ajax.student-test-series-options')->with([
                         'test_series' => $test_series,
                     ])->render(),
                 ]);
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 return response()->json([
                     'success' => false,
-                    'msgText' =>$ex->getMessage(),
+                    'msgText' => $ex->getMessage(),
                 ]);
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
@@ -1070,10 +1069,10 @@ public function manageCancelledDeletedOrders(Request $request)
                 'discount_value' => $test_series->cost - $test_series->cost_after_discount,
                 "cost_after_discount" => $test_series->cost_after_discount,
             ]);
-        } catch(\Exception $ex) {
+        } catch (\Exception $ex) {
             return response()->json([
                 'success' => false,
-                'msgText' =>$ex->getMessage(),
+                'msgText' => $ex->getMessage(),
             ]);
         }
     }
@@ -1094,12 +1093,12 @@ public function manageCancelledDeletedOrders(Request $request)
             'password' => 'required|confirmed',
             'status' => 'required',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             try {
-                $imagehash=$request->image->hashName();
-                $image=$request->image->store('students');
+                $imagehash = $request->image->hashName();
+                $image = $request->image->store('students');
                 session([
-                    'studentData'=> [
+                    'studentData' => [
                         'image' => $image,
                         'imagehash' => $imagehash,
                         'name' => $request->name,
@@ -1115,8 +1114,8 @@ public function manageCancelledDeletedOrders(Request $request)
                         'status' => $request->status,
                     ],
                 ]);
-                $path = storage_path('app/public/students/'.$imagehash);
-                Image::make($request->image)->resize(600,600,function($constraint){
+                $path = storage_path('app/public/students/' . $imagehash);
+                Image::make($request->image)->resize(600, 600, function ($constraint) {
                     $constraint->aspectRatio();
                     $constraint->upsize();
                 })->save($path);
@@ -1126,14 +1125,14 @@ public function manageCancelledDeletedOrders(Request $request)
             } catch (\Exception $ex) {
                 return response()->json([
                     'success' => false,
-                    'msgText' =>$ex->getMessage(),
+                    'msgText' => $ex->getMessage(),
                 ]);
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
@@ -1158,7 +1157,7 @@ public function manageCancelledDeletedOrders(Request $request)
                 'gst_setting' => $gst_setting,
             ]);
         } catch (\Exception $ex) {
-            return redirect(route('admin.manage-student.index'))->with('error','Error Encountered '.$ex->getMessage());
+            return redirect(route('admin.manage-student.index'))->with('error', 'Error Encountered ' . $ex->getMessage());
         }
     }
 
@@ -1178,28 +1177,28 @@ public function manageCancelledDeletedOrders(Request $request)
             'exam_category' => 'required_if:exam_type,category_wise',
             'test_series_category' => 'required_if:exam_type,category_wise',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             try {
-                if($request->exam_type == 'category_wise') {
-                    $packages = TestSeries::where('testlanguage',$request->package_language)
-                    ->where('exam_category_id',$request->exam_category_id)
-                    ->where('test_series_category_id',$request->test_series_category_id)
-                    ->where('test_type',$request->package_type)
-                    ->where('status','active')
-                    ->where('disabled','no')
-                    ->get();
+                if ($request->exam_type == 'category_wise') {
+                    $packages = TestSeries::where('testlanguage', $request->package_language)
+                        ->where('exam_category_id', $request->exam_category_id)
+                        ->where('test_series_category_id', $request->test_series_category_id)
+                        ->where('test_type', $request->package_type)
+                        ->where('status', 'active')
+                        ->where('disabled', 'no')
+                        ->get();
                 } else {
-                    $packages =TestPackage::where('testlanguage',$request->package_language)
-                    ->where('exam_type',$request->exam_type)
-                    ->where('board_id',$request->board)
-                    ->where('grade_id',$request->grade)
-                    ->where('university_id',$request->university)
-                    ->where('course_id',$request->course)
-                    ->where('semester_id',$request->semester)
-                    ->where('test_type',$request->package_type)
-                    ->where('status','active')
-                    ->where('disabled','no')
-                    ->get();
+                    $packages = TestPackage::where('testlanguage', $request->package_language)
+                        ->where('exam_type', $request->exam_type)
+                        ->where('board_id', $request->board)
+                        ->where('grade_id', $request->grade)
+                        ->where('university_id', $request->university)
+                        ->where('course_id', $request->course)
+                        ->where('semester_id', $request->semester)
+                        ->where('test_type', $request->package_type)
+                        ->where('status', 'active')
+                        ->where('disabled', 'no')
+                        ->get();
                 }
                 return response()->json([
                     "success" => True,
@@ -1208,22 +1207,22 @@ public function manageCancelledDeletedOrders(Request $request)
                         'exam_type' => $request->exam_type,
                     ])->render(),
                 ]);
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 return response()->json([
                     'success' => false,
-                    'msgText' =>$ex->getMessage(),
+                    'msgText' => $ex->getMessage(),
                 ]);
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
 
-    public function fetchtestpackagedetailforstudentassign(Request $request,$id)
+    public function fetchtestpackagedetailforstudentassign(Request $request, $id)
     {
         $requestData = $request->all();
         $validator = Validator::make($requestData, [
@@ -1239,12 +1238,12 @@ public function manageCancelledDeletedOrders(Request $request)
             'exam_category' => 'required_if:exam_type,category_wise',
             'test_series_category' => 'required_if:exam_type,category_wise',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             try {
-                if($request->exam_type == 'category_wise') {
+                if ($request->exam_type == 'category_wise') {
                     $package = TestSeries::findOrFail($id);
                 } else {
-                    $package =Testpackage::findOrFail($id);
+                    $package = Testpackage::findOrFail($id);
                 }
                 return response()->json([
                     "success" => True,
@@ -1257,17 +1256,17 @@ public function manageCancelledDeletedOrders(Request $request)
                     'discount_value' => $package->cost - $package->cost_after_discount,
                     "cost_after_discount" => $package->cost_after_discount,
                 ]);
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 return response()->json([
                     'success' => false,
-                    'msgText' =>$ex->getMessage(),
+                    'msgText' => $ex->getMessage(),
                 ]);
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
@@ -1278,19 +1277,19 @@ public function manageCancelledDeletedOrders(Request $request)
             $gst_setting = GstSetting::first();
             $admin_state = Auth::user()->state_id;
             $studentData = session('studentData');
-            if($studentData['exam_type'] == 'category_wise') {
+            if ($studentData['exam_type'] == 'category_wise') {
                 $package = TestSeries::findOrFail($studentData['test_series']);
             } else {
                 $package = TestPackage::findOrFail($studentData['testpacakge']);
             }
-            $extra_discount_amount = $package->cost_after_discount *($studentData['extra_discount']/100);
+            $extra_discount_amount = $package->cost_after_discount * ($studentData['extra_discount'] / 100);
             $package_cost_after_discount = $package->cost_after_discount - $extra_discount_amount;
-            if($studentData['state'] == $admin_state) {
+            if ($studentData['state'] == $admin_state) {
                 $cgst_percentage = $gst_setting->cgst;
                 $sgst_percentage = $gst_setting->sgst;
                 $total_gst_percentage = $cgst_percentage + $sgst_percentage;
-                $sgst_amount = $package_cost_after_discount * ($sgst_percentage/100);
-                $cgst_amount = $package_cost_after_discount * ($cgst_percentage/100);
+                $sgst_amount = $package_cost_after_discount * ($sgst_percentage / 100);
+                $cgst_amount = $package_cost_after_discount * ($cgst_percentage / 100);
                 $total_gst_amount = $sgst_amount + $cgst_amount;
                 $final_amount = $package_cost_after_discount + $total_gst_amount;
                 $studentData['extra_discount_amount'] = $extra_discount_amount;
@@ -1301,14 +1300,14 @@ public function manageCancelledDeletedOrders(Request $request)
                 $studentData['sgst_percentage'] = $sgst_percentage;
                 $studentData['total_gst_percentage'] = $total_gst_percentage;
                 $studentData['igst_amount'] = 0;
-                $studentData['cgst_amount'] = round($cgst_amount,2);
-                $studentData['sgst_amount'] = round($sgst_amount,2);
+                $studentData['cgst_amount'] = round($cgst_amount, 2);
+                $studentData['sgst_amount'] = round($sgst_amount, 2);
                 $studentData['total_gst_amount'] = $total_gst_amount;
-                $studentData['final_amount'] = round($final_amount,2);
+                $studentData['final_amount'] = round($final_amount, 2);
             } else {
                 $igst_percentage = $gst_setting->igst;
                 $total_gst_percentage = $igst_percentage;
-                $igst_amount = $package_cost_after_discount * ($igst_percentage/100);
+                $igst_amount = $package_cost_after_discount * ($igst_percentage / 100);
                 $total_gst_amount = $igst_amount;
                 $final_amount = $package_cost_after_discount + $total_gst_amount;
                 $studentData['extra_discount_amount'] = $extra_discount_amount;
@@ -1318,19 +1317,19 @@ public function manageCancelledDeletedOrders(Request $request)
                 $studentData['cgst_percentage'] = 0;
                 $studentData['sgst_percentage'] = 0;
                 $studentData['total_gst_percentage'] = $total_gst_percentage;
-                $studentData['igst_amount'] = round($igst_amount,2);
+                $studentData['igst_amount'] = round($igst_amount, 2);
                 $studentData['cgst_amount'] = 0;
                 $studentData['sgst_amount'] = 0;
                 $studentData['total_gst_amount'] = $total_gst_amount;
-                $studentData['final_amount'] = round($final_amount,2);
+                $studentData['final_amount'] = round($final_amount, 2);
             }
-            session(['studentData'=> $studentData]);
+            session(['studentData' => $studentData]);
             return view('admin.student.add-student-summary')->with([
                 'package' => $package,
                 'studentData' => $studentData,
             ]);
         } catch (\Exception $ex) {
-            return redirect(route('admin.manage-student.index'))->with('error','Error Encountered '.$ex->getMessage());
+            return redirect(route('admin.manage-student.index'))->with('error', 'Error Encountered ' . $ex->getMessage());
         }
     }
 
@@ -1342,37 +1341,37 @@ public function manageCancelledDeletedOrders(Request $request)
                 'student' => $student,
             ]);
         } catch (\Exception $ex) {
-            return redirect(route('admin.manage-student.index'))->with('error','Error Encountered '.$ex->getMessage());
+            return redirect(route('admin.manage-student.index'))->with('error', 'Error Encountered ' . $ex->getMessage());
         }
     }
-    
+
     public function submitsms(Request $request, $id)
-{
-    $request->validate([
-        'title'      => 'required|string',
-        'content'    => 'required|string',
-    ]);
+    {
+        $request->validate([
+            'title' => 'required|string',
+            'content' => 'required|string',
+        ]);
 
-    try {
-        $student = Student::findOrFail($id);
+        try {
+            $student = Student::findOrFail($id);
 
-        $data = [
-            'student_id' => $student->id,
-            'title'      => $request->title,
-            'content'    => $request->content,
-            'delivery_report' => 'success', // keep if you want
-        ];
+            $data = [
+                'student_id' => $student->id,
+                'title' => $request->title,
+                'content' => $request->content,
+                'delivery_report' => 'success', // keep if you want
+            ];
 
-        StudentMessage::create($data);
+            StudentMessage::create($data);
 
-        return redirect(route('admin.student-send-sms', $id))
-                ->with('success','Notification Sent Successfully');
+            return redirect(route('admin.student-send-sms', $id))
+                ->with('success', 'Notification Sent Successfully');
 
-    } catch (\Exception $ex) {
-        return redirect(route('admin.manage-student.index'))
-                ->with('error','Error Encountered '.$ex->getMessage());
+        } catch (\Exception $ex) {
+            return redirect(route('admin.manage-student.index'))
+                ->with('error', 'Error Encountered ' . $ex->getMessage());
+        }
     }
-}
 
 
     public function sendemail($id)
@@ -1383,11 +1382,11 @@ public function manageCancelledDeletedOrders(Request $request)
                 'student' => $student,
             ]);
         } catch (\Exception $ex) {
-            return redirect(route('admin.manage-student.index'))->with('error','Error Encountered '.$ex->getMessage());
+            return redirect(route('admin.manage-student.index'))->with('error', 'Error Encountered ' . $ex->getMessage());
         }
     }
 
-    public function submitemail(Request $request,$id)
+    public function submitemail(Request $request, $id)
     {
         $request->validate([
             'subject' => 'required',
@@ -1402,9 +1401,9 @@ public function manageCancelledDeletedOrders(Request $request)
                 'delivery_report' => 'success',
             ]);
             \Mail::to($student->email)->send(new \App\Mail\StudentMail($request->all()));
-            return redirect(route('admin.student-send-email',$id))->with('success','Successfull');
+            return redirect(route('admin.student-send-email', $id))->with('success', 'Successfull');
         } catch (\Exception $ex) {
-            return redirect(route('admin.manage-student.index'))->with('error','Error Encountered '.$ex->getMessage());
+            return redirect(route('admin.manage-student.index'))->with('error', 'Error Encountered ' . $ex->getMessage());
         }
     }
 
@@ -1419,19 +1418,19 @@ public function manageCancelledDeletedOrders(Request $request)
             'board' => 'required_if:exam_type,board_wise',
             'grade' => 'required_if:exam_type,board_wise',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             try {
-                if($request->exam_type == 'course_wise') {
-                    $subjects = Subject::where('university_id',$request->university)
-                    ->where('course_id',$request->course)
-                    ->where('semester_id',$request->semester)
-                    ->where('disabled','no')
-                    ->get();
+                if ($request->exam_type == 'course_wise') {
+                    $subjects = Subject::where('university_id', $request->university)
+                        ->where('course_id', $request->course)
+                        ->where('semester_id', $request->semester)
+                        ->where('disabled', 'no')
+                        ->get();
                 } else {
-                    $subjects = Subject::where('board_id',$request->board)
-                    ->where('grade_id',$request->grade)
-                    ->where('disabled','no')
-                    ->get();
+                    $subjects = Subject::where('board_id', $request->board)
+                        ->where('grade_id', $request->grade)
+                        ->where('disabled', 'no')
+                        ->get();
                 }
                 return response()->json([
                     "success" => True,
@@ -1439,17 +1438,17 @@ public function manageCancelledDeletedOrders(Request $request)
                         'subjects' => $subjects,
                     ])->render(),
                 ]);
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 return response()->json([
                     'success' => false,
-                    'msgText' =>$ex->getMessage(),
+                    'msgText' => $ex->getMessage(),
                 ]);
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
@@ -1469,28 +1468,30 @@ public function manageCancelledDeletedOrders(Request $request)
             'grade' => 'required_if:exam_type,board_wise',
             'subject' => 'required',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             try {
-                $subject_ids = array_values(array_filter(explode(',',$request->subject)));
-                if($request->exam_type == 'course_wise') {
-                    $tests = Test::where('testlanguage',$request->package_language)
-                    ->where('exam_type',$request->exam_type)
-                    ->where('university_id',$request->university)
-                    ->where('course_id',$request->course)
-                    ->where('semester_id',$request->semester)
-                    ->where('testmode',$request->package_type)
-                    ->whereIn('subject_id',$subject_ids)
-                    ->where('disabled','no')
-                    ->get();
+                $subject_ids = array_values(array_filter(explode(',', $request->subject)));
+                if ($request->exam_type == 'course_wise') {
+                    $tests = Test::where('testlanguage', $request->package_language)
+                        ->where('exam_type', $request->exam_type)
+                        ->where('university_id', $request->university)
+                        ->where('course_id', $request->course)
+                        ->where('semester_id', $request->semester)
+                        ->where('testmode', $request->package_type)
+                        ->whereIn('subject_id', $subject_ids)
+                        ->where('disabled', 'no')
+                        ->where('is_current_version', 1)
+                        ->get();
                 } else {
-                    $tests = Test::where('testlanguage',$request->package_language)
-                    ->where('exam_type',$request->exam_type)
-                    ->where('board_id',$request->board)
-                    ->where('grade_id',$request->grade)
-                    ->where('testmode',$request->package_type)
-                    ->whereIn('subject_id',$subject_ids)
-                    ->where('disabled','no')
-                    ->get();
+                    $tests = Test::where('testlanguage', $request->package_language)
+                        ->where('exam_type', $request->exam_type)
+                        ->where('board_id', $request->board)
+                        ->where('grade_id', $request->grade)
+                        ->where('testmode', $request->package_type)
+                        ->whereIn('subject_id', $subject_ids)
+                        ->where('disabled', 'no')
+                        ->where('is_current_version', 1)
+                        ->get();
                 }
                 return response()->json([
                     "success" => True,
@@ -1498,17 +1499,17 @@ public function manageCancelledDeletedOrders(Request $request)
                         'tests' => $tests,
                     ])->render(),
                 ]);
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 return response()->json([
                     'success' => false,
-                    'msgText' =>$ex->getMessage(),
+                    'msgText' => $ex->getMessage(),
                 ]);
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
@@ -1516,7 +1517,9 @@ public function manageCancelledDeletedOrders(Request $request)
     public function addstudenttesttocart($id)
     {
         try {
-            $test = Test::findOrFail($id);
+            $test = Test::where('id', $id)
+                ->where('is_current_version', 1)
+                ->firstOrFail();
             return response()->json([
                 "success" => True,
                 "html" => view('admin.ajax.student-selected-test-options')->with([
@@ -1527,10 +1530,10 @@ public function manageCancelledDeletedOrders(Request $request)
                 'discount_value' => $test->cost - $test->cost_after_discount,
                 "cost_after_discount" => $test->cost_after_discount,
             ]);
-        } catch(\Exception $ex) {
+        } catch (\Exception $ex) {
             return response()->json([
                 'success' => false,
-                'msgText' =>$ex->getMessage(),
+                'msgText' => $ex->getMessage(),
             ]);
         }
     }
@@ -1541,10 +1544,12 @@ public function manageCancelledDeletedOrders(Request $request)
         $validator = Validator::make($requestData, [
             'test' => 'nullable',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             try {
-                $test_ids = array_values(array_filter(explode(',',$request->test)));
-                $tests = Test::whereIn('id',$test_ids)->get();
+                $test_ids = array_values(array_filter(explode(',', $request->test)));
+                $tests = Test::whereIn('id', $test_ids)
+                    ->where('is_current_version', 1)
+                    ->get();
                 return response()->json([
                     "success" => True,
                     "html" => view('admin.ajax.student-selected-test-summary-list')->with([
@@ -1555,22 +1560,22 @@ public function manageCancelledDeletedOrders(Request $request)
                     'discount_value' => $tests->SUM('cost') - $tests->SUM('cost_after_discount'),
                     "cost_after_discount" => $tests->SUM('cost_after_discount'),
                 ]);
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 return response()->json([
                     'success' => false,
-                    'msgText' =>$ex->getMessage(),
+                    'msgText' => $ex->getMessage(),
                 ]);
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
 
-    public function submitassignstudentpackage(Request $request,$id)
+    public function submitassignstudentpackage(Request $request, $id)
     {
         $requestData = $request->all();
         $validator = Validator::make($requestData, [
@@ -1600,7 +1605,7 @@ public function manageCancelledDeletedOrders(Request $request)
             'extra_discount_single' => 'required|gte:0',
             'gst_applicable_single' => 'required',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             DB::beginTransaction();
             try {
                 $student = Student::findOrFail($id);
@@ -1609,13 +1614,13 @@ public function manageCancelledDeletedOrders(Request $request)
                 $package_language = $request->package_language;
                 $package_type = $request->package_type;
                 $purchasing_type = $request->purchasing_type;
-                while(true) {
-                    $order_number='SPN-'.random_int(1000000, 9999999);
-                    if (!Studentpackage::where('order_number',$order_number)->exists()) {
+                while (true) {
+                    $order_number = 'SPN-' . random_int(1000000, 9999999);
+                    if (!Studentpackage::where('order_number', $order_number)->exists()) {
                         break;
                     }
                 }
-                if($purchasing_type == 'package_wise') {
+                if ($purchasing_type == 'package_wise') {
                     $exam_type = $request->exam_type;
                     $university = $request->university;
                     $course = $request->course;
@@ -1644,9 +1649,9 @@ public function manageCancelledDeletedOrders(Request $request)
                         'package_status' => 'pending',
                         'payment_status' => 'pending',
                     );
-                    if($request->exam_type == 'category_wise') {
+                    if ($request->exam_type == 'category_wise') {
                         $test_series = TestSeries::findOrFail($package);
-                        $extra_discount_amount = $test_series->cost_after_discount * ($extra_discount/100);
+                        $extra_discount_amount = $test_series->cost_after_discount * ($extra_discount / 100);
                         $package_cost_after_discount = $test_series->cost_after_discount - $extra_discount_amount;
                         $studentPackageData["test_series_id"] = $test_series->id;
                         $studentPackageData["package_name"] = $test_series->name;
@@ -1658,13 +1663,13 @@ public function manageCancelledDeletedOrders(Request $request)
                         $studentPackageData['extra_discount_amount'] = $extra_discount_amount;
                         $studentPackageData['package_cost_after_extra_discount'] = $package_cost_after_discount;
                         $studentPackageData['gst_applicable'] = $gst_applicable;
-                        if($gst_applicable == 'yes') {
-                            if($student->state_id == $admin_state) {
+                        if ($gst_applicable == 'yes') {
+                            if ($student->state_id == $admin_state) {
                                 $cgst_percentage = $gst_setting->cgst;
                                 $sgst_percentage = $gst_setting->sgst;
                                 $total_gst_percentage = $cgst_percentage + $sgst_percentage;
-                                $sgst_amount = $package_cost_after_discount * ($sgst_percentage/100);
-                                $cgst_amount = $package_cost_after_discount * ($cgst_percentage/100);
+                                $sgst_amount = $package_cost_after_discount * ($sgst_percentage / 100);
+                                $cgst_amount = $package_cost_after_discount * ($cgst_percentage / 100);
                                 $total_gst_amount = $sgst_amount + $cgst_amount;
                                 $final_amount = $package_cost_after_discount + $total_gst_amount;
                                 $studentPackageData['gst_type'] = 'CGST + SGST';
@@ -1673,14 +1678,14 @@ public function manageCancelledDeletedOrders(Request $request)
                                 $studentPackageData['sgst_percentage'] = $sgst_percentage;
                                 $studentPackageData['total_gst_percentage'] = $total_gst_percentage;
                                 $studentPackageData['igst_amount'] = 0;
-                                $studentPackageData['cgst_amount'] = round($cgst_amount,2);
-                                $studentPackageData['sgst_amount'] = round($sgst_amount,2);
+                                $studentPackageData['cgst_amount'] = round($cgst_amount, 2);
+                                $studentPackageData['sgst_amount'] = round($sgst_amount, 2);
                                 $studentPackageData['total_gst_amount'] = $total_gst_amount;
-                                $studentPackageData['final_amount'] = round($final_amount,2);
+                                $studentPackageData['final_amount'] = round($final_amount, 2);
                             } else {
                                 $igst_percentage = $gst_setting->igst;
                                 $total_gst_percentage = $igst_percentage;
-                                $igst_amount = $package_cost_after_discount * ($igst_percentage/100);
+                                $igst_amount = $package_cost_after_discount * ($igst_percentage / 100);
                                 $total_gst_amount = $igst_amount;
                                 $final_amount = $package_cost_after_discount + $total_gst_amount;
                                 $studentPackageData['gst_type'] = 'IGST';
@@ -1688,11 +1693,11 @@ public function manageCancelledDeletedOrders(Request $request)
                                 $studentPackageData['cgst_percentage'] = 0;
                                 $studentPackageData['sgst_percentage'] = 0;
                                 $studentPackageData['total_gst_percentage'] = $total_gst_percentage;
-                                $studentPackageData['igst_amount'] = round($igst_amount,2);
+                                $studentPackageData['igst_amount'] = round($igst_amount, 2);
                                 $studentPackageData['cgst_amount'] = 0;
                                 $studentPackageData['sgst_amount'] = 0;
                                 $studentPackageData['total_gst_amount'] = $total_gst_amount;
-                                $studentPackageData['final_amount'] = round($final_amount,2);
+                                $studentPackageData['final_amount'] = round($final_amount, 2);
                             }
                         } else {
                             $studentPackageData['gst_type'] = Null;
@@ -1711,8 +1716,8 @@ public function manageCancelledDeletedOrders(Request $request)
                         $studentPackageData['reshuffle_allowed'] = $test_series->reshuffle_allowed;
                         $studentPackageData['package_validity'] = $test_series->validity;
                     } else {
-                        $testpackage =TestPackage::findOrFail($package);
-                        $extra_discount_amount = $testpackage->cost_after_discount * ($extra_discount/100);
+                        $testpackage = TestPackage::findOrFail($package);
+                        $extra_discount_amount = $testpackage->cost_after_discount * ($extra_discount / 100);
                         $package_cost_after_discount = $testpackage->cost_after_discount - $extra_discount_amount;
                         $studentPackageData["testpackage_id"] = $testpackage->id;
                         $studentPackageData["package_name"] = $testpackage->name;
@@ -1724,13 +1729,13 @@ public function manageCancelledDeletedOrders(Request $request)
                         $studentPackageData['extra_discount_amount'] = $extra_discount_amount;
                         $studentPackageData['package_cost_after_extra_discount'] = $package_cost_after_discount;
                         $studentPackageData['gst_applicable'] = $gst_applicable;
-                        if($gst_applicable == 'yes') {
-                            if($student->state_id == $admin_state) {
+                        if ($gst_applicable == 'yes') {
+                            if ($student->state_id == $admin_state) {
                                 $cgst_percentage = $gst_setting->cgst;
                                 $sgst_percentage = $gst_setting->sgst;
                                 $total_gst_percentage = $cgst_percentage + $sgst_percentage;
-                                $sgst_amount = $package_cost_after_discount * ($sgst_percentage/100);
-                                $cgst_amount = $package_cost_after_discount * ($cgst_percentage/100);
+                                $sgst_amount = $package_cost_after_discount * ($sgst_percentage / 100);
+                                $cgst_amount = $package_cost_after_discount * ($cgst_percentage / 100);
                                 $total_gst_amount = $sgst_amount + $cgst_amount;
                                 $final_amount = $package_cost_after_discount + $total_gst_amount;
                                 $studentPackageData['gst_type'] = 'CGST + SGST';
@@ -1739,14 +1744,14 @@ public function manageCancelledDeletedOrders(Request $request)
                                 $studentPackageData['sgst_percentage'] = $sgst_percentage;
                                 $studentPackageData['total_gst_percentage'] = $total_gst_percentage;
                                 $studentPackageData['igst_amount'] = 0;
-                                $studentPackageData['cgst_amount'] = round($cgst_amount,2);
-                                $studentPackageData['sgst_amount'] = round($sgst_amount,2);
+                                $studentPackageData['cgst_amount'] = round($cgst_amount, 2);
+                                $studentPackageData['sgst_amount'] = round($sgst_amount, 2);
                                 $studentPackageData['total_gst_amount'] = $total_gst_amount;
-                                $studentPackageData['final_amount'] = round($final_amount,2);
+                                $studentPackageData['final_amount'] = round($final_amount, 2);
                             } else {
                                 $igst_percentage = $gst_setting->igst;
                                 $total_gst_percentage = $igst_percentage;
-                                $igst_amount = $package_cost_after_discount * ($igst_percentage/100);
+                                $igst_amount = $package_cost_after_discount * ($igst_percentage / 100);
                                 $total_gst_amount = $igst_amount;
                                 $final_amount = $package_cost_after_discount + $total_gst_amount;
                                 $studentPackageData['gst_type'] = 'IGST';
@@ -1754,11 +1759,11 @@ public function manageCancelledDeletedOrders(Request $request)
                                 $studentPackageData['cgst_percentage'] = 0;
                                 $studentPackageData['sgst_percentage'] = 0;
                                 $studentPackageData['total_gst_percentage'] = $total_gst_percentage;
-                                $studentPackageData['igst_amount'] = round($igst_amount,2);
+                                $studentPackageData['igst_amount'] = round($igst_amount, 2);
                                 $studentPackageData['cgst_amount'] = 0;
                                 $studentPackageData['sgst_amount'] = 0;
                                 $studentPackageData['total_gst_amount'] = $total_gst_amount;
-                                $studentPackageData['final_amount'] = round($final_amount,2);
+                                $studentPackageData['final_amount'] = round($final_amount, 2);
                             }
                         } else {
                             $studentPackageData['gst_type'] = Null;
@@ -1784,10 +1789,10 @@ public function manageCancelledDeletedOrders(Request $request)
                     $semester = $request->semester_single;
                     $board = $request->board_single;
                     $grade = $request->grade_single;
-                    $test_ids = array_values(array_filter(explode(',',$request->test)));
+                    $test_ids = array_values(array_filter(explode(',', $request->test)));
                     $extra_discount = $request->extra_discount_single;
                     $gst_applicable = $request->gst_applicable_single;
-                    $tests = Test::whereIn('id',$test_ids)->get();
+                    $tests = Test::whereIn('id', $test_ids)->get();
                     $studentPackageData = array(
                         'student_id' => $student->id,
                         'order_number' => $order_number,
@@ -1801,8 +1806,8 @@ public function manageCancelledDeletedOrders(Request $request)
                         'board_id' => $board,
                         'grade_id' => $grade,
                         'total_number_of_tests' => $tests->count(),
-                        'number_of_attempt_allowed' => implode(',',$tests->pluck('reattemptnumber')->toArray()),
-                        'reshuffle_allowed' => implode(',',$tests->pluck('questionshuffling')->toArray()),
+                        'number_of_attempt_allowed' => implode(',', $tests->pluck('reattemptnumber')->toArray()),
+                        'reshuffle_allowed' => implode(',', $tests->pluck('questionshuffling')->toArray()),
                         'package_validity' => 30,
                         'package_status' => 'pending',
                         'payment_status' => 'pending',
@@ -1812,10 +1817,10 @@ public function manageCancelledDeletedOrders(Request $request)
                     $discount_value = $tests->SUM('cost') - $tests->SUM('cost_after_discount');
                     $cost_after_discount = $tests->SUM('cost_after_discount');
 
-                    $extra_discount_amount = $cost_after_discount * ($extra_discount/100);
+                    $extra_discount_amount = $cost_after_discount * ($extra_discount / 100);
                     $package_cost_after_discount = $cost_after_discount - $extra_discount_amount;
-                    $studentPackageData["test_ids"] = implode(',',$tests->pluck('id')->toArray());
-                    $studentPackageData["package_name"] = implode(',',$tests->pluck('name')->toArray());
+                    $studentPackageData["test_ids"] = implode(',', $tests->pluck('id')->toArray());
+                    $studentPackageData["package_name"] = implode(',', $tests->pluck('name')->toArray());
                     $studentPackageData["package_cost"] = $cost;
                     $studentPackageData["package_discount"] = $discount;
                     $studentPackageData["package_cost_after_discount"] = $cost_after_discount;
@@ -1824,13 +1829,13 @@ public function manageCancelledDeletedOrders(Request $request)
                     $studentPackageData['extra_discount_amount'] = $extra_discount_amount;
                     $studentPackageData['package_cost_after_extra_discount'] = $package_cost_after_discount;
                     $studentPackageData['gst_applicable'] = $gst_applicable;
-                    if($gst_applicable == 'yes') {
-                        if($student->state_id == $admin_state) {
+                    if ($gst_applicable == 'yes') {
+                        if ($student->state_id == $admin_state) {
                             $cgst_percentage = $gst_setting->cgst;
                             $sgst_percentage = $gst_setting->sgst;
                             $total_gst_percentage = $cgst_percentage + $sgst_percentage;
-                            $sgst_amount = $package_cost_after_discount * ($sgst_percentage/100);
-                            $cgst_amount = $package_cost_after_discount * ($cgst_percentage/100);
+                            $sgst_amount = $package_cost_after_discount * ($sgst_percentage / 100);
+                            $cgst_amount = $package_cost_after_discount * ($cgst_percentage / 100);
                             $total_gst_amount = $sgst_amount + $cgst_amount;
                             $final_amount = $package_cost_after_discount + $total_gst_amount;
                             $studentPackageData['gst_type'] = 'CGST + SGST';
@@ -1839,14 +1844,14 @@ public function manageCancelledDeletedOrders(Request $request)
                             $studentPackageData['sgst_percentage'] = $sgst_percentage;
                             $studentPackageData['total_gst_percentage'] = $total_gst_percentage;
                             $studentPackageData['igst_amount'] = 0;
-                            $studentPackageData['cgst_amount'] = round($cgst_amount,2);
-                            $studentPackageData['sgst_amount'] = round($sgst_amount,2);
+                            $studentPackageData['cgst_amount'] = round($cgst_amount, 2);
+                            $studentPackageData['sgst_amount'] = round($sgst_amount, 2);
                             $studentPackageData['total_gst_amount'] = $total_gst_amount;
-                            $studentPackageData['final_amount'] = round($final_amount,2);
+                            $studentPackageData['final_amount'] = round($final_amount, 2);
                         } else {
                             $igst_percentage = $gst_setting->igst;
                             $total_gst_percentage = $igst_percentage;
-                            $igst_amount = $package_cost_after_discount * ($igst_percentage/100);
+                            $igst_amount = $package_cost_after_discount * ($igst_percentage / 100);
                             $total_gst_amount = $igst_amount;
                             $final_amount = $package_cost_after_discount + $total_gst_amount;
                             $studentPackageData['gst_type'] = 'IGST';
@@ -1854,11 +1859,11 @@ public function manageCancelledDeletedOrders(Request $request)
                             $studentPackageData['cgst_percentage'] = 0;
                             $studentPackageData['sgst_percentage'] = 0;
                             $studentPackageData['total_gst_percentage'] = $total_gst_percentage;
-                            $studentPackageData['igst_amount'] = round($igst_amount,2);
+                            $studentPackageData['igst_amount'] = round($igst_amount, 2);
                             $studentPackageData['cgst_amount'] = 0;
                             $studentPackageData['sgst_amount'] = 0;
                             $studentPackageData['total_gst_amount'] = $total_gst_amount;
-                            $studentPackageData['final_amount'] = round($final_amount,2);
+                            $studentPackageData['final_amount'] = round($final_amount, 2);
                         }
                     } else {
                         $studentPackageData['gst_type'] = Null;
@@ -1874,8 +1879,8 @@ public function manageCancelledDeletedOrders(Request $request)
                     }
                 }
                 $student_package = Studentpackage::create($studentPackageData);
-                if($purchasing_type == 'single_paper') {
-                    foreach($tests as $test) {
+                if ($purchasing_type == 'single_paper') {
+                    foreach ($tests as $test) {
                         Studentpackagedetail::create([
                             'studentpackage_id' => $student_package->id,
                             'test_level_id' => $test->test_level_id,
@@ -1883,9 +1888,9 @@ public function manageCancelledDeletedOrders(Request $request)
                         ]);
                     }
                 } else {
-                    if($student_package->exam_type == 'category_wise') {
-                        if(isset($test_series->test_series_details) && count($test_series->test_series_details)>0) {
-                            foreach($test_series->test_series_details as $test_series_detail) {
+                    if ($student_package->exam_type == 'category_wise') {
+                        if (isset($test_series->test_series_details) && count($test_series->test_series_details) > 0) {
+                            foreach ($test_series->test_series_details as $test_series_detail) {
                                 Studentpackagedetail::create([
                                     'studentpackage_id' => $student_package->id,
                                     'test_level_id' => $test_series_detail->test_level_id,
@@ -1895,8 +1900,8 @@ public function manageCancelledDeletedOrders(Request $request)
                             }
                         }
                     } else {
-                        if(isset($testpackage->testpackagedetails) && count($testpackage->testpackagedetails)>0) {
-                            foreach($testpackage->testpackagedetails as $testpackagedetail) {
+                        if (isset($testpackage->testpackagedetails) && count($testpackage->testpackagedetails) > 0) {
+                            foreach ($testpackage->testpackagedetails as $testpackagedetail) {
                                 Studentpackagedetail::create([
                                     'studentpackage_id' => $student_package->id,
                                     'test_level_id' => $testpackagedetail->test_level_id,
@@ -1912,29 +1917,29 @@ public function manageCancelledDeletedOrders(Request $request)
                     "registration_number" => $student->registration_number,
                     "order_number" => $student_package->order_number,
                 ]);
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 DB::rollback();
                 return response()->json([
                     'success' => false,
-                    'msgText' =>$ex->getMessage(),
+                    'msgText' => $ex->getMessage(),
                 ]);
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
 
-    public function studentpackagepayment($registration_number,$order_number)
+    public function studentpackagepayment($registration_number, $order_number)
     {
         try {
             $gst_setting = GstSetting::first();
             $admin_state = Auth::user()->state_id;
-            $student = Student::where('registration_number',$registration_number)->firstOrFail();
-            $student_package = Studentpackage::where('student_id',$student->id)->where('order_number',$order_number)->firstOrFail();
+            $student = Student::where('registration_number', $registration_number)->firstOrFail();
+            $student_package = Studentpackage::where('student_id', $student->id)->where('order_number', $order_number)->firstOrFail();
             return view('admin.student.student-package-payment')->with([
                 'student' => $student,
                 'student_package' => $student_package,
@@ -1942,64 +1947,64 @@ public function manageCancelledDeletedOrders(Request $request)
                 'admin_state' => $admin_state,
             ]);
         } catch (\Exception $ex) {
-            return redirect(route('admin.manage-student.index'))->with('error','Error Encountered '.$ex->getMessage());
+            return redirect(route('admin.manage-student.index'))->with('error', 'Error Encountered ' . $ex->getMessage());
         }
     }
 
-    public function studentcart($registration_number,$order_number)
+    public function studentcart($registration_number, $order_number)
     {
         try {
-            $student = Student::where('registration_number',$registration_number)->firstOrFail();
-            $student_package = Studentpackage::where('student_id',$student->id)->where('order_number',$order_number)->firstOrFail();
+            $student = Student::where('registration_number', $registration_number)->firstOrFail();
+            $student_package = Studentpackage::where('student_id', $student->id)->where('order_number', $order_number)->firstOrFail();
             return view('admin.student.student-cart')->with([
                 'student' => $student,
                 'student_package' => $student_package,
             ]);
         } catch (\Exception $ex) {
-            return redirect(route('admin.manage-student.index'))->with('error','Error Encountered '.$ex->getMessage());
+            return redirect(route('admin.manage-student.index'))->with('error', 'Error Encountered ' . $ex->getMessage());
         }
     }
 
-    public function applyCoupon(Request $request,$student_id,$studentpackage_id)
+    public function applyCoupon(Request $request, $student_id, $studentpackage_id)
     {
         $requestData = $request->all();
         $validator = Validator::make($requestData, [
             'coupon_code' => 'required',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             try {
                 $student = Student::findOrFail($student_id);
                 $student_package = Studentpackage::findOrFail($studentpackage_id);
-                $coupon = Coupon::where('coupon_code',$request->coupon_code)->where('number_of_use_remaining','>',0)->where('status','active')->whereDate('active_from','<=',now())->whereDate('active_till','>=',now())->first();
-                if($coupon) {
+                $coupon = Coupon::where('coupon_code', $request->coupon_code)->where('number_of_use_remaining', '>', 0)->where('status', 'active')->whereDate('active_from', '<=', now())->whereDate('active_till', '>=', now())->first();
+                if ($coupon) {
                     $subtotal = 0;
                     if ($coupon->exam_type == 'course_wise') {
-                        $student_package_cost = Studentpackagedetail::where('student_id',$student->id)->where('studentpackage_id',$student_package->id)->whereIn('university_id',explode(',',$coupon->university_ids))->get()->SUM('package_cost_after_discount');
-                        $student_single_test_cost = StudentPackageTest::where('student_id',$student->id)->where('studentpackage_id',$student_package->id)->whereIn('university_id',explode(',',$coupon->university_ids))->where('purchasing_type','single_paper')->get()->SUM('cost_after_discount');
+                        $student_package_cost = Studentpackagedetail::where('student_id', $student->id)->where('studentpackage_id', $student_package->id)->whereIn('university_id', explode(',', $coupon->university_ids))->get()->SUM('package_cost_after_discount');
+                        $student_single_test_cost = StudentPackageTest::where('student_id', $student->id)->where('studentpackage_id', $student_package->id)->whereIn('university_id', explode(',', $coupon->university_ids))->where('purchasing_type', 'single_paper')->get()->SUM('cost_after_discount');
                         $subtotal = $student_package_cost + $student_single_test_cost;
                     } elseif ($coupon->exam_type == 'category_wise') {
-                        $student_package_cost = Studentpackagedetail::where('student_id',$student->id)->where('studentpackage_id',$student_package->id)->whereIn('exam_category_id',explode(',',$coupon->exam_category_ids))->get()->SUM('package_cost_after_discount');
-                        $student_single_test_cost = StudentPackageTest::where('student_id',$student->id)->where('studentpackage_id',$student_package->id)->whereIn('exam_category_id',explode(',',$coupon->exam_category_ids))->where('purchasing_type','single_paper')->get()->SUM('cost_after_discount');
+                        $student_package_cost = Studentpackagedetail::where('student_id', $student->id)->where('studentpackage_id', $student_package->id)->whereIn('exam_category_id', explode(',', $coupon->exam_category_ids))->get()->SUM('package_cost_after_discount');
+                        $student_single_test_cost = StudentPackageTest::where('student_id', $student->id)->where('studentpackage_id', $student_package->id)->whereIn('exam_category_id', explode(',', $coupon->exam_category_ids))->where('purchasing_type', 'single_paper')->get()->SUM('cost_after_discount');
                         $subtotal = $student_package_cost + $student_single_test_cost;
-                    } elseif($coupon->exam_type == 'board_wise') {
-                        $student_package_cost = Studentpackagedetail::where('student_id',$student->id)->where('studentpackage_id',$student_package->id)->whereIn('board_id',explode(',',$coupon->board_ids))->get()->SUM('package_cost_after_discount');
-                        $student_single_test_cost = StudentPackageTest::where('student_id',$student->id)->where('studentpackage_id',$student_package->id)->whereIn('board_id',explode(',',$coupon->board_ids))->where('purchasing_type','single_paper')->get()->SUM('cost_after_discount');
+                    } elseif ($coupon->exam_type == 'board_wise') {
+                        $student_package_cost = Studentpackagedetail::where('student_id', $student->id)->where('studentpackage_id', $student_package->id)->whereIn('board_id', explode(',', $coupon->board_ids))->get()->SUM('package_cost_after_discount');
+                        $student_single_test_cost = StudentPackageTest::where('student_id', $student->id)->where('studentpackage_id', $student_package->id)->whereIn('board_id', explode(',', $coupon->board_ids))->where('purchasing_type', 'single_paper')->get()->SUM('cost_after_discount');
                         $subtotal = $student_package_cost + $student_single_test_cost;
                     } else {
                         return response()->json([
-                            'success'=>false,
+                            'success' => false,
                             'code' => 422,
-                            'errors'=>[
+                            'errors' => [
                                 'coupon_code' => [
                                     'Cannot Apply coupon',
                                 ],
                             ],
                         ]);
                     }
-                    if($subtotal > $coupon->subtotal_range_begin && $subtotal < $coupon->subtotal_range_end) {
-                        if($coupon->discount_type == 'percentage') {
-                            $discount = $subtotal - ($subtotal*($coupon->discount)/100);
-                            if($coupon->max_discount > $discount) {
+                    if ($subtotal > $coupon->subtotal_range_begin && $subtotal < $coupon->subtotal_range_end) {
+                        if ($coupon->discount_type == 'percentage') {
+                            $discount = $subtotal - ($subtotal * ($coupon->discount) / 100);
+                            if ($coupon->max_discount > $discount) {
                                 return response()->json([
                                     'success' => true,
                                     'coupon_discount' => $discount,
@@ -2013,14 +2018,14 @@ public function manageCancelledDeletedOrders(Request $request)
                         } else {
                             return response()->json([
                                 'success' => true,
-                                'coupon_discount' =>$coupon->discount,
+                                'coupon_discount' => $coupon->discount,
                             ]);
                         }
                     } else {
                         return response()->json([
-                            'success'=>false,
+                            'success' => false,
                             'code' => 422,
-                            'errors'=>[
+                            'errors' => [
                                 'coupon_code' => [
                                     'Subtotal Not applicable',
                                 ],
@@ -2029,9 +2034,9 @@ public function manageCancelledDeletedOrders(Request $request)
                     }
                 } else {
                     return response()->json([
-                        'success'=>false,
+                        'success' => false,
                         'code' => 422,
-                        'errors'=>[
+                        'errors' => [
                             'coupon_code' => [
                                 'Enter Valid Coupon',
                             ],
@@ -2041,33 +2046,33 @@ public function manageCancelledDeletedOrders(Request $request)
             } catch (\Exception $ex) {
                 return response()->json([
                     'success' => false,
-                    'msgText' =>$ex->getMessage(),
+                    'msgText' => $ex->getMessage(),
                 ]);
             }
 
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
 
-    public function submitstudentpackagepayment(Request $request,$student_id,$studentpackage_id)
+    public function submitstudentpackagepayment(Request $request, $student_id, $studentpackage_id)
     {
         $requestData = $request->all();
         $validator = Validator::make($requestData, [
             'coupon_code' => 'nullable',
             'extra_discount' => 'required|gte:0',
             'gst_applicable' => 'required',
-            'payment_method'=>'required',
+            'payment_method' => 'required',
             'online_payment_mode' => 'required_if:payment_method,online',
             'collected_person_name' => 'required_if:payment_method,cash',
             'collected_person_mobile_number' => 'required_if:payment_method,cash',
             'cheque_number' => 'required_if:payment_method,cheque',
             'cheque_date' => 'required_if:payment_method,cheque',
-            'bank_name' =>'required_if:payment_method,cheque',
+            'bank_name' => 'required_if:payment_method,cheque',
             'bank_branch' => 'required_if:payment_method,cheque',
             'utr_number' => 'required_if:payment_method,netbanking',
             'utr_date' => 'required_if:payment_method,netbanking',
@@ -2081,42 +2086,42 @@ public function manageCancelledDeletedOrders(Request $request)
             'pay_later_deactivation_date' => 'required_if:payment_method,pay_later',
             'remark' => 'required',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             DB::beginTransaction();
             try {
                 $student = Student::findOrFail($student_id);
                 $student_package = Studentpackage::findOrFail($studentpackage_id);
-                $coupon = Coupon::where('coupon_code',$request->coupon_code)->where('number_of_use_remaining','>',0)->where('status','active')->whereDate('active_from','<=',now())->whereDate('active_till','>=',now())->first();
+                $coupon = Coupon::where('coupon_code', $request->coupon_code)->where('number_of_use_remaining', '>', 0)->where('status', 'active')->whereDate('active_from', '<=', now())->whereDate('active_till', '>=', now())->first();
                 $coupon_discount = 0;
                 $coupon_code = $coupon->coupon_code ?? Null;
-                if($coupon) {
+                if ($coupon) {
                     if ($coupon->exam_type == 'course_wise') {
-                        $student_package_cost = Studentpackagedetail::where('student_id',$student->id)->where('studentpackage_id',$student_package->id)->whereIn('university_id',explode(',',$coupon->university_ids))->get()->SUM('package_cost_after_discount');
-                        $student_single_test_cost = StudentPackageTest::where('student_id',$student->id)->where('studentpackage_id',$student_package->id)->whereIn('university_id',explode(',',$coupon->university_ids))->where('purchasing_type','single_paper')->get()->SUM('cost_after_discount');
+                        $student_package_cost = Studentpackagedetail::where('student_id', $student->id)->where('studentpackage_id', $student_package->id)->whereIn('university_id', explode(',', $coupon->university_ids))->get()->SUM('package_cost_after_discount');
+                        $student_single_test_cost = StudentPackageTest::where('student_id', $student->id)->where('studentpackage_id', $student_package->id)->whereIn('university_id', explode(',', $coupon->university_ids))->where('purchasing_type', 'single_paper')->get()->SUM('cost_after_discount');
                         $subtotal = $student_package_cost + $student_single_test_cost;
                     } elseif ($coupon->exam_type == 'category_wise') {
-                        $student_package_cost = Studentpackagedetail::where('student_id',$student->id)->where('studentpackage_id',$student_package->id)->whereIn('exam_category_id',explode(',',$coupon->exam_category_ids))->get()->SUM('package_cost_after_discount');
-                        $student_single_test_cost = StudentPackageTest::where('student_id',$student->id)->where('studentpackage_id',$student_package->id)->whereIn('exam_category_id',explode(',',$coupon->exam_category_ids))->where('purchasing_type','single_paper')->get()->SUM('cost_after_discount');
+                        $student_package_cost = Studentpackagedetail::where('student_id', $student->id)->where('studentpackage_id', $student_package->id)->whereIn('exam_category_id', explode(',', $coupon->exam_category_ids))->get()->SUM('package_cost_after_discount');
+                        $student_single_test_cost = StudentPackageTest::where('student_id', $student->id)->where('studentpackage_id', $student_package->id)->whereIn('exam_category_id', explode(',', $coupon->exam_category_ids))->where('purchasing_type', 'single_paper')->get()->SUM('cost_after_discount');
                         $subtotal = $student_package_cost + $student_single_test_cost;
-                    } elseif($coupon->exam_type == 'board_wise') {
-                        $student_package_cost = Studentpackagedetail::where('student_id',$student->id)->where('studentpackage_id',$student_package->id)->whereIn('board_id',explode(',',$coupon->board_ids))->get()->SUM('package_cost_after_discount');
-                        $student_single_test_cost = StudentPackageTest::where('student_id',$student->id)->where('studentpackage_id',$student_package->id)->whereIn('board_id',explode(',',$coupon->board_ids))->where('purchasing_type','single_paper')->get()->SUM('cost_after_discount');
+                    } elseif ($coupon->exam_type == 'board_wise') {
+                        $student_package_cost = Studentpackagedetail::where('student_id', $student->id)->where('studentpackage_id', $student_package->id)->whereIn('board_id', explode(',', $coupon->board_ids))->get()->SUM('package_cost_after_discount');
+                        $student_single_test_cost = StudentPackageTest::where('student_id', $student->id)->where('studentpackage_id', $student_package->id)->whereIn('board_id', explode(',', $coupon->board_ids))->where('purchasing_type', 'single_paper')->get()->SUM('cost_after_discount');
                         $subtotal = $student_package_cost + $student_single_test_cost;
                     } else {
                         return response()->json([
-                            'success'=>false,
+                            'success' => false,
                             'code' => 422,
-                            'errors'=>[
+                            'errors' => [
                                 'coupon_code' => [
                                     'Cannot Apply coupon',
                                 ],
                             ],
                         ]);
                     }
-                    if($subtotal > $coupon->subtotal_range_begin && $subtotal < $coupon->subtotal_range_end) {
-                        if($coupon->discount_type == 'percentage') {
-                            $discount = $subtotal - ($subtotal*($coupon->discount)/100);
-                            if($coupon->max_discount > $discount) {
+                    if ($subtotal > $coupon->subtotal_range_begin && $subtotal < $coupon->subtotal_range_end) {
+                        if ($coupon->discount_type == 'percentage') {
+                            $discount = $subtotal - ($subtotal * ($coupon->discount) / 100);
+                            if ($coupon->max_discount > $discount) {
                                 $coupon_discount = $discount;
                             } else {
                                 $coupon_discount = $coupon->max_discount;
@@ -2130,9 +2135,9 @@ public function manageCancelledDeletedOrders(Request $request)
                         ]);
                     } else {
                         return response()->json([
-                            'success'=>false,
+                            'success' => false,
                             'code' => 422,
-                            'errors'=>[
+                            'errors' => [
                                 'coupon_code' => [
                                     'Subtotal Not applicable',
                                 ],
@@ -2143,16 +2148,16 @@ public function manageCancelledDeletedOrders(Request $request)
                 $order_cost_after_discount = $student_package->order_cost_after_discount;
                 $order_cost_after_coupon_discount = $order_cost_after_discount - $coupon_discount;
                 $extra_discount = $request->extra_discount;
-                $extra_discount_amount = $order_cost_after_coupon_discount * ($extra_discount/100);
+                $extra_discount_amount = $order_cost_after_coupon_discount * ($extra_discount / 100);
                 $order_cost_after_extra_discount = $order_cost_after_coupon_discount - $extra_discount_amount;
                 $gst_setting = GstSetting::first();
                 $admin_state = Auth::user()->state_id;
                 $gst_applicable = $request->gst_applicable;
-                $data= array(
+                $data = array(
                     'coupon_code' => $coupon_code,
                     'coupon_discount' => $coupon_discount,
                     'order_cost_after_coupon_discount' => $order_cost_after_coupon_discount,
-                    'extra_discount' =>$extra_discount,
+                    'extra_discount' => $extra_discount,
                     'extra_discount_amount' => $extra_discount_amount,
                     'order_cost_after_extra_discount' => $order_cost_after_extra_discount,
                     'gst_applicable' => $gst_applicable,
@@ -2160,13 +2165,13 @@ public function manageCancelledDeletedOrders(Request $request)
                     'pay_later_deactivation_date' => $request->pay_later_deactivation_date,
                     'remark' => $request->remark,
                 );
-                if($gst_applicable == 'yes') {
-                    if($student->state_id == $admin_state) {
+                if ($gst_applicable == 'yes') {
+                    if ($student->state_id == $admin_state) {
                         $cgst_percentage = $gst_setting->cgst;
                         $sgst_percentage = $gst_setting->sgst;
                         $total_gst_percentage = $cgst_percentage + $sgst_percentage;
-                        $sgst_amount = $order_cost_after_extra_discount * ($sgst_percentage/100);
-                        $cgst_amount = $order_cost_after_extra_discount * ($cgst_percentage/100);
+                        $sgst_amount = $order_cost_after_extra_discount * ($sgst_percentage / 100);
+                        $cgst_amount = $order_cost_after_extra_discount * ($cgst_percentage / 100);
                         $total_gst_amount = $sgst_amount + $cgst_amount;
                         $order_cost_after_gst = $order_cost_after_extra_discount + $total_gst_amount;
                         $data['gst_type'] = 'CGST + SGST';
@@ -2175,14 +2180,14 @@ public function manageCancelledDeletedOrders(Request $request)
                         $data['sgst_percentage'] = $sgst_percentage;
                         $data['total_gst_percentage'] = $total_gst_percentage;
                         $data['igst_amount'] = 0;
-                        $data['cgst_amount'] = round($cgst_amount,2);
-                        $data['sgst_amount'] = round($sgst_amount,2);
+                        $data['cgst_amount'] = round($cgst_amount, 2);
+                        $data['sgst_amount'] = round($sgst_amount, 2);
                         $data['total_gst_amount'] = $total_gst_amount;
-                        $data['order_cost_after_gst'] = round($order_cost_after_gst,2);
+                        $data['order_cost_after_gst'] = round($order_cost_after_gst, 2);
                     } else {
                         $igst_percentage = $gst_setting->igst;
                         $total_gst_percentage = $igst_percentage;
-                        $igst_amount = $order_cost_after_extra_discount * ($igst_percentage/100);
+                        $igst_amount = $order_cost_after_extra_discount * ($igst_percentage / 100);
                         $total_gst_amount = $igst_amount;
                         $order_cost_after_gst = $order_cost_after_extra_discount + $total_gst_amount;
                         $data['gst_type'] = 'IGST';
@@ -2190,11 +2195,11 @@ public function manageCancelledDeletedOrders(Request $request)
                         $data['cgst_percentage'] = 0;
                         $data['sgst_percentage'] = 0;
                         $data['total_gst_percentage'] = $total_gst_percentage;
-                        $data['igst_amount'] = round($igst_amount,2);
+                        $data['igst_amount'] = round($igst_amount, 2);
                         $data['cgst_amount'] = 0;
                         $data['sgst_amount'] = 0;
                         $data['total_gst_amount'] = $total_gst_amount;
-                        $data['order_cost_after_gst'] = round($order_cost_after_gst,2);
+                        $data['order_cost_after_gst'] = round($order_cost_after_gst, 2);
                     }
                 } else {
                     $data['gst_type'] = Null;
@@ -2216,7 +2221,7 @@ public function manageCancelledDeletedOrders(Request $request)
                     $data['order_activation_date'] = now()->toDateString();
                     $data['order_payment_date'] = now();
                     $data['payment_approved'] = 'yes';
-                } elseif($request->payment_method == 'cheque') {
+                } elseif ($request->payment_method == 'cheque') {
                     $data['cheque_number'] = $request->cheque_number;
                     $data['cheque_date'] = $request->cheque_date;
                     $data['bank_name'] = $request->bank_name;
@@ -2226,7 +2231,7 @@ public function manageCancelledDeletedOrders(Request $request)
                     $data['order_activation_date'] = now()->toDateString();
                     $data['order_payment_date'] = now();
                     $data['payment_approved'] = 'yes';
-                } elseif($request->payment_method == 'netbanking'){
+                } elseif ($request->payment_method == 'netbanking') {
                     $data['utr_number'] = $request->utr_number;
                     $data['utr_date'] = $request->utr_date;
                     $data['payment_status'] = 'paid';
@@ -2234,14 +2239,14 @@ public function manageCancelledDeletedOrders(Request $request)
                     $data['order_activation_date'] = now()->toDateString();
                     $data['order_payment_date'] = now();
                     $data['payment_approved'] = 'yes';
-                } elseif($request->payment_method == 'pos') {
+                } elseif ($request->payment_method == 'pos') {
                     $data['pos_bill_number'] = $request->pos_bill_number;
                     $data['payment_status'] = 'paid';
                     $data['order_status'] = 'active';
                     $data['order_activation_date'] = now()->toDateString();
                     $data['order_payment_date'] = now();
                     $data['payment_approved'] = 'yes';
-                } elseif($request->payment_method == 'wallet') {
+                } elseif ($request->payment_method == 'wallet') {
                     $data['wallet'] = $request->wallet;
                     $data['wallet_order_number'] = $request->wallet_order_number;
                     $data['wallet_payment_date'] = $request->wallet_payment_date;
@@ -2260,7 +2265,7 @@ public function manageCancelledDeletedOrders(Request $request)
                     $data['order_status'] = 'active';
                     $data['order_activation_date'] = now()->toDateString();
                     $data['order_payment_date'] = Null;
-                } elseif($request->payment_method == 'online') {
+                } elseif ($request->payment_method == 'online') {
                     $data['online_payment_mode'] = $request->online_payment_mode;
                     $data['payment_status'] = 'paid';
                     $data['order_status'] = 'active';
@@ -2271,19 +2276,19 @@ public function manageCancelledDeletedOrders(Request $request)
                     $data['order_payment_date'] = now();
                 }
 
-                if($request->hasFile('utr_document')){
-                    $data['utr_document']=$request->utr_document->store('admin/students/'.$student->registration_number.'/'.$student_package->order_number);
+                if ($request->hasFile('utr_document')) {
+                    $data['utr_document'] = $request->utr_document->store('admin/students/' . $student->registration_number . '/' . $student_package->order_number);
                 }
-                if($request->hasFile('pos_document')){
-                    $data['pos_document']=$request->pos_document->store('admin/students/'.$student->registration_number.'/'.$student_package->order_number);
+                if ($request->hasFile('pos_document')) {
+                    $data['pos_document'] = $request->pos_document->store('admin/students/' . $student->registration_number . '/' . $student_package->order_number);
                 }
-                if($request->hasFile('wallet_document')){
-                    $data['wallet_document']=$request->wallet_document->store('admin/students/'.$student->registration_number.'/'.$student_package->order_number);
+                if ($request->hasFile('wallet_document')) {
+                    $data['wallet_document'] = $request->wallet_document->store('admin/students/' . $student->registration_number . '/' . $student_package->order_number);
                 }
                 $student_package->update($data);
-                $student_package_details = Studentpackagedetail::where('studentpackage_id',$student_package->id)->get();
-                foreach($student_package_details as $student_package_detail) {
-                    if($request->payment_method == 'pay_later') {
+                $student_package_details = Studentpackagedetail::where('studentpackage_id', $student_package->id)->get();
+                foreach ($student_package_details as $student_package_detail) {
+                    if ($request->payment_method == 'pay_later') {
                         $student_package_detail->update([
                             'package_activation_date' => Null,
                             'package_expiry_date' => Null,
@@ -2297,9 +2302,9 @@ public function manageCancelledDeletedOrders(Request $request)
                         ]);
                     }
                 }
-                $student_package_tests = StudentPackageTest::where('studentpackage_id',$student_package->id)->get();
-                foreach($student_package_tests as $student_package_test) {
-                    if($request->payment_method == 'pay_later') {
+                $student_package_tests = StudentPackageTest::where('studentpackage_id', $student_package->id)->get();
+                foreach ($student_package_tests as $student_package_test) {
+                    if ($request->payment_method == 'pay_later') {
                         $student_package_test->update([
                             'test_activation_date' => Null,
                             'test_expiry_date' => Null,
@@ -2317,18 +2322,18 @@ public function manageCancelledDeletedOrders(Request $request)
                 return response()->json([
                     "success" => True,
                 ]);
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 DB::rollback();
                 return response()->json([
                     'success' => false,
-                    'msgText' =>$ex->getMessage(),
+                    'msgText' => $ex->getMessage(),
                 ]);
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
@@ -2341,7 +2346,7 @@ public function manageCancelledDeletedOrders(Request $request)
                 'student' => $student,
             ]);
         } catch (\Exception $ex) {
-            return redirect(route('admin.manage-student.index'))->with('error','Error Encountered '.$ex->getMessage());
+            return redirect(route('admin.manage-student.index'))->with('error', 'Error Encountered ' . $ex->getMessage());
         }
     }
 
@@ -2358,7 +2363,7 @@ public function manageCancelledDeletedOrders(Request $request)
         } catch (\Exception $ex) {
             return response()->json([
                 'success' => false,
-                'msgText' =>$ex->getMessage(),
+                'msgText' => $ex->getMessage(),
             ]);
         }
     }
@@ -2376,7 +2381,7 @@ public function manageCancelledDeletedOrders(Request $request)
         } catch (\Exception $ex) {
             return response()->json([
                 'success' => false,
-                'msgText' =>$ex->getMessage(),
+                'msgText' => $ex->getMessage(),
             ]);
         }
     }
@@ -2384,12 +2389,12 @@ public function manageCancelledDeletedOrders(Request $request)
     public function changestatus($id)
     {
         $student = Student::findOrFail($id);
-        if($student->status =='active') {
-            $status='block';
+        if ($student->status == 'active') {
+            $status = 'block';
         } else {
-            $status='active';
+            $status = 'active';
         }
-        $student->update(['status'=>$status]);
+        $student->update(['status' => $status]);
         return response()->json([
             'success' => true,
         ]);
@@ -2409,31 +2414,31 @@ public function manageCancelledDeletedOrders(Request $request)
             'exam_category' => 'required_if:exam_type,category_wise',
             'purchasing_type' => 'required',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             try {
                 $exam_type = $request->exam_type;
-                $selected_test_ids = explode(',',$request->selected_test_ids);
-                $selected_test_series_ids = explode(',',$request->selected_test_series_ids);
-                $selected_test_package_ids = explode(',',$request->selected_test_package_ids);
-                if($request->purchasing_type == 'package_wise') {
-                    if($request->exam_type == 'category_wise') {
-                        $packages = TestSeries::where('testlanguage',$request->package_language)
-                        ->where('exam_category_id',$request->exam_category_id)
-                        ->where('test_type',$request->package_type)
-                        ->where('status','active')
-                        ->where('disabled','no')
-                        ->get();
+                $selected_test_ids = explode(',', $request->selected_test_ids);
+                $selected_test_series_ids = explode(',', $request->selected_test_series_ids);
+                $selected_test_package_ids = explode(',', $request->selected_test_package_ids);
+                if ($request->purchasing_type == 'package_wise') {
+                    if ($request->exam_type == 'category_wise') {
+                        $packages = TestSeries::where('testlanguage', $request->package_language)
+                            ->where('exam_category_id', $request->exam_category_id)
+                            ->where('test_type', $request->package_type)
+                            ->where('status', 'active')
+                            ->where('disabled', 'no')
+                            ->get();
                     } else {
-                        $packages =TestPackage::where('testlanguage',$request->package_language)
-                        ->where('exam_type',$request->exam_type)
-                        ->where('board_id',$request->board)
-                        ->where('grade_id',$request->grade)
-                        ->where('university_id',$request->university)
-                        ->where('course_id',$request->course)
-                        ->where('test_type',$request->package_type)
-                        ->where('status','active')
-                        ->where('disabled','no')
-                        ->get();
+                        $packages = TestPackage::where('testlanguage', $request->package_language)
+                            ->where('exam_type', $request->exam_type)
+                            ->where('board_id', $request->board)
+                            ->where('grade_id', $request->grade)
+                            ->where('university_id', $request->university)
+                            ->where('course_id', $request->course)
+                            ->where('test_type', $request->package_type)
+                            ->where('status', 'active')
+                            ->where('disabled', 'no')
+                            ->get();
                     }
                     return response()->json([
                         "success" => true,
@@ -2446,35 +2451,38 @@ public function manageCancelledDeletedOrders(Request $request)
                         ])->render(),
                     ]);
                 } else {
-                    if($request->exam_type == 'course_wise') {
-                        $tests = Test::where('testlanguage',$request->package_language)
-                        ->where('exam_type',$request->exam_type)
-                        ->where('university_id',$request->university)
-                        ->where('course_id',$request->course)
-                        ->where('testmode',$request->package_type)
-                        ->where('paper_type','normal')
-                        ->where('status','active')
-                        ->where('disabled','no')
-                        ->get();
-                    } elseif($request->exam_type == 'board_wise') {
-                        $tests = Test::where('testlanguage',$request->package_language)
-                        ->where('exam_type',$request->exam_type)
-                        ->where('board_id',$request->board)
-                        ->where('grade_id',$request->grade)
-                        ->where('testmode',$request->package_type)
-                        ->where('paper_type','normal')
-                        ->where('status','active')
-                        ->where('disabled','no')
-                        ->get();
+                    if ($request->exam_type == 'course_wise') {
+                        $tests = Test::where('testlanguage', $request->package_language)
+                            ->where('exam_type', $request->exam_type)
+                            ->where('university_id', $request->university)
+                            ->where('course_id', $request->course)
+                            ->where('testmode', $request->package_type)
+                            ->where('paper_type', 'normal')
+                            ->where('status', 'active')
+                            ->where('disabled', 'no')
+                            ->where('is_current_version',1)
+                            ->get();
+                    } elseif ($request->exam_type == 'board_wise') {
+                        $tests = Test::where('testlanguage', $request->package_language)
+                            ->where('exam_type', $request->exam_type)
+                            ->where('board_id', $request->board)
+                            ->where('grade_id', $request->grade)
+                            ->where('testmode', $request->package_type)
+                            ->where('paper_type', 'normal')
+                            ->where('status', 'active')
+                            ->where('disabled', 'no')
+                            ->where('is_current_version',1)
+                            ->get();
                     } else {
-                        $tests = Test::where('testlanguage',$request->package_language)
-                        ->where('exam_type',$request->exam_type)
-                        ->where('exam_category_id',$request->exam_category)
-                        ->where('testmode',$request->package_type)
-                        ->where('paper_type','normal')
-                        ->where('status','active')
-                        ->where('disabled','no')
-                        ->get();
+                        $tests = Test::where('testlanguage', $request->package_language)
+                            ->where('exam_type', $request->exam_type)
+                            ->where('exam_category_id', $request->exam_category)
+                            ->where('testmode', $request->package_type)
+                            ->where('paper_type', 'normal')
+                            ->where('status', 'active')
+                            ->where('disabled', 'no')
+                            ->where('is_current_version',1)
+                            ->get();
                     }
                     return response()->json([
                         "success" => true,
@@ -2486,53 +2494,53 @@ public function manageCancelledDeletedOrders(Request $request)
                         ])->render(),
                     ]);
                 }
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 return response()->json([
                     'success' => false,
-                    'msgText' =>$ex->getMessage(),
+                    'msgText' => $ex->getMessage(),
                 ]);
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
 
-    public function submitstudentpackagebyselections(Request $request,$id)
+    public function submitstudentpackagebyselections(Request $request, $id)
     {
         $requestData = $request->all();
         $validator = Validator::make($requestData, [
-            
+
         ]);
-        if($validator->passes()){
+        if ($validator->passes()) {
             DB::beginTransaction();
             try {
                 $student = Student::findOrFail($id);
-                $selected_test_ids = array_values(array_filter(explode(',',$request->selected_test_ids)));
+                $selected_test_ids = array_values(array_filter(explode(',', $request->selected_test_ids)));
                 $selected_test_count = count($selected_test_ids);
-                $selected_test_series_ids = array_values(array_filter(explode(',',$request->selected_test_series_ids)));
+                $selected_test_series_ids = array_values(array_filter(explode(',', $request->selected_test_series_ids)));
                 $selected_test_series_count = count($selected_test_series_ids);
-                $selected_test_package_ids = array_values(array_filter(explode(',',$request->selected_test_package_ids)));
+                $selected_test_package_ids = array_values(array_filter(explode(',', $request->selected_test_package_ids)));
                 $selected_test_package_count = count($selected_test_package_ids);
                 $total_cart_count = $selected_test_count + $selected_test_series_count + $selected_test_package_count;
-                if($total_cart_count == 0) {
+                if ($total_cart_count == 0) {
                     return response()->json([
                         'success' => false,
-                        'msgText' =>"NO Test Or Package Selected",
+                        'msgText' => "NO Test Or Package Selected",
                     ]);
                 }
-                while(true) {
-                    $order_number='SPN-'.random_int(1000000, 9999999);
-                    if (!Studentpackage::where('order_number',$order_number)->exists()) {
+                while (true) {
+                    $order_number = 'SPN-' . random_int(1000000, 9999999);
+                    if (!Studentpackage::where('order_number', $order_number)->exists()) {
                         break;
                     }
                 }
-                $tests = Test::whereIn('id',$selected_test_ids)->get();
-                $testpackages = TestPackage::whereIn('id',$selected_test_package_ids)->get();
-                $test_series = TestSeries::whereIn('id',$selected_test_series_ids)->get();
+                $tests = Test::whereIn('id', $selected_test_ids)->get();
+                $testpackages = TestPackage::whereIn('id', $selected_test_package_ids)->get();
+                $test_series = TestSeries::whereIn('id', $selected_test_series_ids)->get();
                 $tests_cost = $tests->SUM('cost');
                 $testpackages_cost = $testpackages->SUM('cost');
                 $test_series_cost = $test_series->SUM('cost');
@@ -2550,7 +2558,7 @@ public function manageCancelledDeletedOrders(Request $request)
                     'order_number' => $order_number,
                     'total_items' => $total_cart_count,
                     'order_cost' => $total_cost,
-                    'order_discount' => $total_discount/$total_cart_count,
+                    'order_discount' => $total_discount / $total_cart_count,
                     'order_discount_amount' => $total_cost - $total_cost_after_discount,
                     'order_cost_after_discount' => $total_cost_after_discount,
                     'extra_discount' => 0,
@@ -2594,8 +2602,8 @@ public function manageCancelledDeletedOrders(Request $request)
                     'payment_status' => 'pending',
                 );
                 $studentpackage = Studentpackage::create($studentPackageData);
-                if(isset($testpackages) && count($testpackages)>0) {
-                    foreach($testpackages as $testpackage) {
+                if (isset($testpackages) && count($testpackages) > 0) {
+                    foreach ($testpackages as $testpackage) {
                         $studentPackageDetailData = array(
                             'student_id' => $student->id,
                             'studentpackage_id' => $studentpackage->id,
@@ -2625,8 +2633,8 @@ public function manageCancelledDeletedOrders(Request $request)
                             'data_details' => $testpackage->data_details,
                         );
                         $studentpackagedetail = Studentpackagedetail::create($studentPackageDetailData);
-                        if(isset($testpackage->testpackagedetails) && count($testpackage->testpackagedetails) > 0){
-                            foreach($testpackage->testpackagedetails as $testpackagedetail) {
+                        if (isset($testpackage->testpackagedetails) && count($testpackage->testpackagedetails) > 0) {
+                            foreach ($testpackage->testpackagedetails as $testpackagedetail) {
                                 $test = Test::findOrFail($testpackagedetail->test_id);
                                 $studentPackageDetailTestsData = array(
                                     'student_id' => $student->id,
@@ -2706,10 +2714,10 @@ public function manageCancelledDeletedOrders(Request $request)
                                     'video' => $test->video,
                                 );
                                 $student_package_test = StudentPackageTest::create($studentPackageDetailTestsData);
-                                $question_ids = TestDetail::where('test_id',$test->id)->pluck('question_id')->toArray();
-                                $questions = Question::whereIn('id',$question_ids)->get();
-                                if(isset($questions) && count($questions)>0) {
-                                    foreach($questions as $question) {
+                                $question_ids = TestDetail::where('test_id', $test->id)->pluck('question_id')->toArray();
+                                $questions = Question::whereIn('id', $question_ids)->get();
+                                if (isset($questions) && count($questions) > 0) {
+                                    foreach ($questions as $question) {
                                         StudentPackageTestQuestion::create([
                                             'student_id' => $student->id,
                                             'studentpackage_id' => $studentpackage->id,
@@ -2761,8 +2769,8 @@ public function manageCancelledDeletedOrders(Request $request)
                         }
                     }
                 }
-                if(isset($test_series) && count($test_series)>0) {
-                    foreach($test_series as $series) {
+                if (isset($test_series) && count($test_series) > 0) {
+                    foreach ($test_series as $series) {
                         $studentPackageDetailData = array(
                             'student_id' => $student->id,
                             'studentpackage_id' => $studentpackage->id,
@@ -2795,8 +2803,8 @@ public function manageCancelledDeletedOrders(Request $request)
                             'data_details' => $series->data_details,
                         );
                         $studentpackagedetail = Studentpackagedetail::create($studentPackageDetailData);
-                        if(isset($series->test_series_details) && count($series->test_series_details) > 0) {
-                            foreach($series->test_series_details as $test_series_detail) {
+                        if (isset($series->test_series_details) && count($series->test_series_details) > 0) {
+                            foreach ($series->test_series_details as $test_series_detail) {
                                 $test = Test::findOrFail($test_series_detail->test_id);
                                 $studentPackageDetailTestsData = array(
                                     'student_id' => $student->id,
@@ -2875,10 +2883,10 @@ public function manageCancelledDeletedOrders(Request $request)
                                     'video' => $test->video,
                                 );
                                 $student_package_test = StudentPackageTest::create($studentPackageDetailTestsData);
-                                $question_ids = TestDetail::where('test_id',$test->id)->pluck('question_id')->toArray();
-                                $questions = Question::whereIn('id',$question_ids)->get();
-                                if(isset($questions) && count($questions)>0) {
-                                    foreach($questions as $question) {
+                                $question_ids = TestDetail::where('test_id', $test->id)->pluck('question_id')->toArray();
+                                $questions = Question::whereIn('id', $question_ids)->get();
+                                if (isset($questions) && count($questions) > 0) {
+                                    foreach ($questions as $question) {
                                         StudentPackageTestQuestion::create([
                                             'student_id' => $student->id,
                                             'studentpackage_id' => $studentpackage->id,
@@ -2930,8 +2938,8 @@ public function manageCancelledDeletedOrders(Request $request)
                         }
                     }
                 }
-                if(isset($tests) && count($tests)>0) {
-                    foreach($tests as $test) {
+                if (isset($tests) && count($tests) > 0) {
+                    foreach ($tests as $test) {
                         $studentPackageDetailTestsData = array(
                             'student_id' => $student->id,
                             'studentpackage_id' => $studentpackage->id,
@@ -3009,10 +3017,10 @@ public function manageCancelledDeletedOrders(Request $request)
                             'video' => $test->video,
                         );
                         $student_package_test = StudentPackageTest::create($studentPackageDetailTestsData);
-                        $question_ids = TestDetail::where('test_id',$test->id)->pluck('question_id')->toArray();
-                        $questions = Question::whereIn('id',$question_ids)->get();
-                        if(isset($questions) && count($questions)>0) {
-                            foreach($questions as $question) {
+                        $question_ids = TestDetail::where('test_id', $test->id)->pluck('question_id')->toArray();
+                        $questions = Question::whereIn('id', $question_ids)->get();
+                        if (isset($questions) && count($questions) > 0) {
+                            foreach ($questions as $question) {
                                 StudentPackageTestQuestion::create([
                                     'student_id' => $student->id,
                                     'studentpackage_id' => $studentpackage->id,
@@ -3072,37 +3080,37 @@ public function manageCancelledDeletedOrders(Request $request)
                 DB::rollback();
                 return response()->json([
                     'success' => false,
-                    'msgText' =>$ex->getMessage(),
+                    'msgText' => $ex->getMessage(),
                 ]);
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
 
-    public function removepackagefromstudentcart($student_id,$student_package_id,$student_package_detail_id)
+    public function removepackagefromstudentcart($student_id, $student_package_id, $student_package_detail_id)
     {
         DB::beginTransaction();
         try {
             $student = Student::findOrFail($student_id);
-            $student_package = Studentpackage::where('student_id',$student->id)->where('id',$student_package_id)->firstOrFail();
-            $student_package_detail = Studentpackagedetail::where('id',$student_package_detail_id)->where('student_id',$student->id)->where('studentpackage_id',$student_package->id)->firstOrFail();
-            StudentPackageTest::where('studentpackagedetail_id',$student_package_detail->id)->delete();
-            Studentpackagedetail::where('id',$student_package_detail_id)->where('student_id',$student->id)->where('studentpackage_id',$student_package->id)->delete();
-            $student_package_test_data = StudentPackageTest::where('student_id',$student->id)->where('studentpackage_id',$student_package->id)->where('purchasing_type','single_paper')->get();
-            $student_package_detail_data = Studentpackagedetail::where('student_id',$student->id)->where('studentpackage_id',$student_package->id)->get();
+            $student_package = Studentpackage::where('student_id', $student->id)->where('id', $student_package_id)->firstOrFail();
+            $student_package_detail = Studentpackagedetail::where('id', $student_package_detail_id)->where('student_id', $student->id)->where('studentpackage_id', $student_package->id)->firstOrFail();
+            StudentPackageTest::where('studentpackagedetail_id', $student_package_detail->id)->delete();
+            Studentpackagedetail::where('id', $student_package_detail_id)->where('student_id', $student->id)->where('studentpackage_id', $student_package->id)->delete();
+            $student_package_test_data = StudentPackageTest::where('student_id', $student->id)->where('studentpackage_id', $student_package->id)->where('purchasing_type', 'single_paper')->get();
+            $student_package_detail_data = Studentpackagedetail::where('student_id', $student->id)->where('studentpackage_id', $student_package->id)->get();
             $total_items = $student_package_test_data->count() + $student_package_detail_data->count();
             $order_cost = $student_package_test_data->SUM('cost') + $student_package_detail_data->SUM('package_cost');
             $order_discount = $student_package_test_data->SUM('discount') + $student_package_detail_data->SUM('package_discount');
             $order_cost_after_discount = $student_package_test_data->SUM('cost_after_discount') + $student_package_detail_data->SUM('package_cost_after_discount');
-            if($total_items == 0) {
-                $student_package = Studentpackage::where('student_id',$student->id)->where('id',$student_package_id)->delete();
+            if ($total_items == 0) {
+                $student_package = Studentpackage::where('student_id', $student->id)->where('id', $student_package_id)->delete();
             } else {
-                Studentpackage::where('student_id',$student->id)->where('id',$student_package_id)->update([
+                Studentpackage::where('student_id', $student->id)->where('id', $student_package_id)->update([
                     'total_items' => $total_items,
                     'order_cost' => $order_cost,
                     'order_discount' => $order_discount,
@@ -3116,34 +3124,34 @@ public function manageCancelledDeletedOrders(Request $request)
             return response()->json([
                 "success" => true,
             ]);
-        } catch(\Exception $ex) {
+        } catch (\Exception $ex) {
             DB::rollback();
             return response()->json([
                 'success' => false,
-                'msgText' =>$ex->getMessage(),
+                'msgText' => $ex->getMessage(),
             ]);
         }
     }
 
-    public function removetestfromstudentcart($student_id,$student_package_id,$student_package_test_id)
+    public function removetestfromstudentcart($student_id, $student_package_id, $student_package_test_id)
     {
         DB::beginTransaction();
         try {
             $student = Student::findOrFail($student_id);
-            $student_package = Studentpackage::where('student_id',$student->id)->where('id',$student_package_id)->firstOrFail();
+            $student_package = Studentpackage::where('student_id', $student->id)->where('id', $student_package_id)->firstOrFail();
 
-            $student_package_test = StudentPackageTest::where('id',$student_package_test_id)->where('student_id',$student->id)->where('studentpackage_id',$student_package->id)->firstOrFail();
+            $student_package_test = StudentPackageTest::where('id', $student_package_test_id)->where('student_id', $student->id)->where('studentpackage_id', $student_package->id)->firstOrFail();
             $student_package_test->delete();
-            $student_package_test_data = StudentPackageTest::where('student_id',$student->id)->where('studentpackage_id',$student_package->id)->where('purchasing_type','single_paper')->get();
-            $student_package_detail_data = Studentpackagedetail::where('student_id',$student->id)->where('studentpackage_id',$student_package->id)->get();
+            $student_package_test_data = StudentPackageTest::where('student_id', $student->id)->where('studentpackage_id', $student_package->id)->where('purchasing_type', 'single_paper')->get();
+            $student_package_detail_data = Studentpackagedetail::where('student_id', $student->id)->where('studentpackage_id', $student_package->id)->get();
             $total_items = $student_package_test_data->count() + $student_package_detail_data->count();
             $order_cost = $student_package_test_data->SUM('cost') + $student_package_detail_data->SUM('package_cost');
             $order_discount = $student_package_test_data->SUM('discount') + $student_package_detail_data->SUM('package_discount');
             $order_cost_after_discount = $student_package_test_data->SUM('cost_after_discount') + $student_package_detail_data->SUM('package_cost_after_discount');
-            if($total_items == 0) {
-                $student_package = Studentpackage::where('student_id',$student->id)->where('id',$student_package_id)->delete();
+            if ($total_items == 0) {
+                $student_package = Studentpackage::where('student_id', $student->id)->where('id', $student_package_id)->delete();
             } else {
-                Studentpackage::where('student_id',$student->id)->where('id',$student_package_id)->update([
+                Studentpackage::where('student_id', $student->id)->where('id', $student_package_id)->update([
                     'total_items' => $total_items,
                     'order_cost' => $order_cost,
                     'order_discount' => $order_discount,
@@ -3157,203 +3165,203 @@ public function manageCancelledDeletedOrders(Request $request)
             return response()->json([
                 "success" => true,
             ]);
-        } catch(\Exception $ex) {
+        } catch (\Exception $ex) {
             DB::rollback();
             return response()->json([
                 'success' => false,
-                'msgText' =>$ex->getMessage(),
+                'msgText' => $ex->getMessage(),
             ]);
         }
     }
 
     public function deletestudentorder($type, $id)
-{
-    DB::beginTransaction();
+    {
+        DB::beginTransaction();
 
-    try {
+        try {
 
-        switch ($type) {
+            switch ($type) {
 
-            /**
-             * =====================
-             * TEST SERIES / SINGLE PAPERS
-             * =====================
-             */
-            case 'test-series':
-            case 'series':
-            case 'single-papers':
-            case 'single_paper'::
+                /**
+                 * =====================
+                 * TEST SERIES / SINGLE PAPERS
+                 * =====================
+                 */
+                case 'test-series':
+                case 'series':
+                case 'single-papers':
+                case 'single_paper'::
 
                 $studentPackage = Studentpackage::findOrFail($id);
 
-                StudentPackageTestQuestion::where('studentpackage_id', $studentPackage->id)->delete();
-                StudentPackageTest::where('studentpackage_id', $studentPackage->id)->delete();
-                Studentpackagedetail::where('studentpackage_id', $studentPackage->id)->delete();
-                StudentTest::where('studentpackage_id', $studentPackage->id)->delete();
+                    StudentPackageTestQuestion::where('studentpackage_id', $studentPackage->id)->delete();
+                    StudentPackageTest::where('studentpackage_id', $studentPackage->id)->delete();
+                    Studentpackagedetail::where('studentpackage_id', $studentPackage->id)->delete();
+                    StudentTest::where('studentpackage_id', $studentPackage->id)->delete();
 
-                $studentPackage->delete();
-                break;
+                    $studentPackage->delete();
+                    break;
 
-            /**
-             * =====================
-             * LIVE CLASSES
-             * =====================
-             */
-            case 'live-classes':
+                /**
+                 * =====================
+                 * LIVE CLASSES
+                 * =====================
+                 */
+                case 'live-classes':
 
-                $order = LiveClassMembershipStudent::findOrFail($id);
-                $order->delete();
-                break;
+                    $order = LiveClassMembershipStudent::findOrFail($id);
+                    $order->delete();
+                    break;
 
-            /**
-             * =====================
-             * TEACHER ON CALL
-             * =====================
-             */
-            case 'teacher-on-call':
+                /**
+                 * =====================
+                 * TEACHER ON CALL
+                 * =====================
+                 */
+                case 'teacher-on-call':
 
-                $order = StudentTeacherOnCallPackage::findOrFail($id);
-                $order->delete();
-                break;
+                    $order = StudentTeacherOnCallPackage::findOrFail($id);
+                    $order->delete();
+                    break;
 
-            /**
-             * =====================
-             * INTERVIEWS
-             * =====================
-             */
-            case 'interviews':
+                /**
+                 * =====================
+                 * INTERVIEWS
+                 * =====================
+                 */
+                case 'interviews':
 
-                $order = InterviewMembershipStudent::findOrFail($id);
-                $order->delete();
-                break;
+                    $order = InterviewMembershipStudent::findOrFail($id);
+                    $order->delete();
+                    break;
 
-            default:
-                throw new \Exception('Invalid order type');
+                default:
+                    throw new \Exception('Invalid order type');
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Order deleted successfully'
+            ]);
+
+        } catch (\Exception $ex) {
+
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'msgText' => $ex->getMessage()
+            ]);
+        }
+    }
+
+
+    public function cancelstudentorder(Request $request, $type, $id)
+    {
+        $validator = Validator::make($request->all(), [
+            'transaction_id' => 'required'
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'code' => 422,
+                'errors' => $validator->errors(),
+            ]);
         }
 
-        DB::commit();
+        DB::beginTransaction();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Order deleted successfully'
-        ]);
+        try {
 
-    } catch (\Exception $ex) {
+            switch ($type) {
 
-        DB::rollBack();
+                /**
+                 * =====================
+                 * TEST SERIES / SINGLE PAPERS
+                 * =====================
+                 */
+                case 'test-series':
+                case 'series':
+                case 'single-papers':
+                case 'single_paper':
 
-        return response()->json([
-            'success' => false,
-            'msgText' => $ex->getMessage()
-        ]);
-    }
-}
+                    $order = Studentpackage::findOrFail($id);
 
+                    $order->update([
+                        'order_status' => 'cancelled',
+                        'cancel_transaction_id' => $request->transaction_id,
+                    ]);
+                    break;
 
-  public function cancelstudentorder(Request $request, $type, $id)
-{
-    $validator = Validator::make($request->all(), [
-        'transaction_id' => 'required'
-    ]);
+                /**
+                 * =====================
+                 * LIVE CLASSES
+                 * =====================
+                 */
+                case 'live-classes':
 
-    if ($validator->fails()) {
-        return response()->json([
-            'success' => false,
-            'code'    => 422,
-            'errors'  => $validator->errors(),
-        ]);
-    }
+                    $order = LiveClassMembershipStudent::findOrFail($id);
 
-    DB::beginTransaction();
+                    $order->update([
+                        'status' => 'cancelled',
+                        // 'cancel_transaction_id'  => $request->transaction_id,
+                    ]);
+                    break;
 
-    try {
+                /**
+                 * =====================
+                 * TEACHER ON CALL
+                 * =====================
+                 */
+                case 'teacher-on-call':
 
-        switch ($type) {
+                    $order = StudentTeacherOnCallPackage::findOrFail($id);
 
-            /**
-             * =====================
-             * TEST SERIES / SINGLE PAPERS
-             * =====================
-             */
-             case 'test-series':
-            case 'series':
-            case 'single-papers':
-            case 'single_paper':
+                    $order->update([
+                        'order_status' => 'cancelled',
+                        // 'cancel_transaction_id'  => $request->transaction_id,
+                    ]);
+                    break;
 
-                $order = Studentpackage::findOrFail($id);
+                /**
+                 * =====================
+                 * INTERVIEWS
+                 * =====================
+                 */
+                case 'interviews':
 
-                $order->update([
-                    'order_status'           => 'cancelled',
-                    'cancel_transaction_id'  => $request->transaction_id,
-                ]);
-                break;
+                    $order = InterviewMembershipStudent::findOrFail($id);
 
-            /**
-             * =====================
-             * LIVE CLASSES
-             * =====================
-             */
-            case 'live-classes':
+                    $order->update([
+                        'status' => 'cancelled',
+                        // 'cancel_transaction_id'  => $request->transaction_id,
+                    ]);
+                    break;
 
-                $order = LiveClassMembershipStudent::findOrFail($id);
+                default:
+                    throw new \Exception('Invalid order type');
+            }
 
-                $order->update([
-                    'status'                 => 'cancelled',
-                    // 'cancel_transaction_id'  => $request->transaction_id,
-                ]);
-                break;
+            DB::commit();
 
-            /**
-             * =====================
-             * TEACHER ON CALL
-             * =====================
-             */
-            case 'teacher-on-call':
+            return response()->json([
+                'success' => true,
+                'message' => 'Order cancelled successfully'
+            ]);
 
-                $order = StudentTeacherOnCallPackage::findOrFail($id);
+        } catch (\Exception $ex) {
 
-                $order->update([
-                    'order_status'           => 'cancelled',
-                    // 'cancel_transaction_id'  => $request->transaction_id,
-                ]);
-                break;
+            DB::rollBack();
 
-            /**
-             * =====================
-             * INTERVIEWS
-             * =====================
-             */
-            case 'interviews':
-
-                $order = InterviewMembershipStudent::findOrFail($id);
-
-                $order->update([
-                    'status'                 => 'cancelled',
-                    // 'cancel_transaction_id'  => $request->transaction_id,
-                ]);
-                break;
-
-            default:
-                throw new \Exception('Invalid order type');
+            return response()->json([
+                'success' => false,
+                'msgText' => $ex->getMessage(),
+            ]);
         }
-
-        DB::commit();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Order cancelled successfully'
-        ]);
-
-    } catch (\Exception $ex) {
-
-        DB::rollBack();
-
-        return response()->json([
-            'success' => false,
-            'msgText' => $ex->getMessage(),
-        ]);
     }
-}
 
 
     public function fetchstudentdetailbycontact(Request $request)
@@ -3362,10 +3370,10 @@ public function manageCancelledDeletedOrders(Request $request)
         $validator = Validator::make($requestData, [
             'search_contact' => 'required|digits:10',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             try {
-                $student = Student::where('contact',$request->search_contact)->first();
-                if(isset($student)) {
+                $student = Student::where('contact', $request->search_contact)->first();
+                if (isset($student)) {
                     return response()->json([
                         "success" => True,
                         "student_id" => $student->id,
@@ -3378,26 +3386,26 @@ public function manageCancelledDeletedOrders(Request $request)
                     ]);
                 } else {
                     return response()->json([
-                        'success'=>false,
+                        'success' => false,
                         'code' => 422,
-                        'errors'=>[
+                        'errors' => [
                             'search_contact' => [
                                 'Student does not exist'
                             ],
                         ],
                     ]);
                 }
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 return response()->json([
                     'success' => false,
-                    'msgText' =>$ex->getMessage(),
+                    'msgText' => $ex->getMessage(),
                 ]);
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
@@ -3418,7 +3426,7 @@ public function manageCancelledDeletedOrders(Request $request)
 
     public function fetchaddstudentform()
     {
-        $states = State::where('country_id','101')->get();
+        $states = State::where('country_id', '101')->get();
         return response()->json([
             "success" => true,
             "html" => view('admin.ajax.add-new-student')->with([
@@ -3439,15 +3447,15 @@ public function manageCancelledDeletedOrders(Request $request)
             'city' => 'required',
             'password' => 'required|confirmed',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             try {
-                while(true) {
-                    $registration_number='SRN-'.random_int(1000000, 9999999);
-                    if (!Student::where('registration_number',$registration_number)->exists()) {
+                while (true) {
+                    $registration_number = 'SRN-' . random_int(1000000, 9999999);
+                    if (!Student::where('registration_number', $registration_number)->exists()) {
                         break;
                     }
                 }
-                $studentData=array(
+                $studentData = array(
                     'name' => $request->name,
                     'contact' => $request->contact,
                     'email' => $request->email,
@@ -3471,246 +3479,246 @@ public function manageCancelledDeletedOrders(Request $request)
             } catch (\Exception $ex) {
                 return response()->json([
                     'success' => false,
-                    'msgText' =>$ex->getMessage(),
+                    'msgText' => $ex->getMessage(),
                 ]);
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
 
-public function studentorderdetail($type, $registration_number, $order_number)
-{
-    try {
+    public function studentorderdetail($type, $registration_number, $order_number)
+    {
+        try {
 
-        $student = Student::where('registration_number', $registration_number)
-            ->firstOrFail();
+            $student = Student::where('registration_number', $registration_number)
+                ->firstOrFail();
 
-        switch ($type) {
+            switch ($type) {
 
-             case 'test-series':
-            case 'series':
-            case 'single-papers':
-            case 'single_paper':
-                $order = Studentpackage::with(
+                case 'test-series':
+                case 'series':
+                case 'single-papers':
+                case 'single_paper':
+                    $order = Studentpackage::with(
                         'studentpackagedetails',
                         'single_paper_student_package_tests'
                     )
-                    ->where('student_id', $student->id)
-                    ->where('order_number', $order_number)
-                    ->firstOrFail();
+                        ->where('student_id', $student->id)
+                        ->where('order_number', $order_number)
+                        ->firstOrFail();
                     //dd($order->toArray());
-                break;
+                    break;
 
-            case 'live-classes':
-                $order = LiveClassMembershipStudent::with(
+                case 'live-classes':
+                    $order = LiveClassMembershipStudent::with(
                         'competitive_commission',
                         'examcategory'
                     )
-                    ->where('student_id', $student->id)
-                    ->where('order_number', $order_number)
-                    ->firstOrFail();
-                break;
+                        ->where('student_id', $student->id)
+                        ->where('order_number', $order_number)
+                        ->firstOrFail();
+                    break;
 
-            case 'teacher-on-call':
-                $order = StudentTeacherOnCallPackage::with(
+                case 'teacher-on-call':
+                    $order = StudentTeacherOnCallPackage::with(
                         'teacher',
                         'exam_category'
                     )
-                    ->where('student_id', $student->id)
-                    ->where('order_number', $order_number)
-                    ->firstOrFail();
-                break;
+                        ->where('student_id', $student->id)
+                        ->where('order_number', $order_number)
+                        ->firstOrFail();
+                    break;
 
-            case 'interviews':
-                $order = InterviewMembershipStudent::with(
+                case 'interviews':
+                    $order = InterviewMembershipStudent::with(
                         'competitive_commission',
                         'examcategory'
                     )
-                    ->where('student_id', $student->id)
-                    ->where('order_number', $order_number)
-                    ->firstOrFail();
-                break;
+                        ->where('student_id', $student->id)
+                        ->where('order_number', $order_number)
+                        ->firstOrFail();
+                    break;
 
-            default:
-                abort(404);
+                default:
+                    abort(404);
+            }
+
+            // ðŸ”¥ ONE LINE NORMALIZATION
+            $order = normalizeOrder($order, $type);
+
+            return view('admin.student.student-order-detail', compact(
+                'student',
+                'order',
+                'type'
+            ));
+
+        } catch (\Exception $ex) {
+            return redirect()
+                ->route('admin.manage-all-orders')
+                ->with('error', 'Order not found');
         }
-
-        // ðŸ”¥ ONE LINE NORMALIZATION
-        $order = normalizeOrder($order, $type);
-
-        return view('admin.student.student-order-detail', compact(
-            'student',
-            'order',
-            'type'
-        ));
-
-    } catch (\Exception $ex) {
-        return redirect()
-            ->route('admin.manage-all-orders')
-            ->with('error', 'Order not found');
     }
-}
 
-   public function studentorderinvoice($type, $registration_number, $order_number)
-{
-    try {
-        $student = Student::where('registration_number', $registration_number)
-            ->firstOrFail();
+    public function studentorderinvoice($type, $registration_number, $order_number)
+    {
+        try {
+            $student = Student::where('registration_number', $registration_number)
+                ->firstOrFail();
 
-        switch ($type) {
+            switch ($type) {
 
-            case 'test-series':
-            case 'series':
-            case 'single-papers':
-            case 'single_paper':
+                case 'test-series':
+                case 'series':
+                case 'single-papers':
+                case 'single_paper':
 
-                $order = Studentpackage::with(
+                    $order = Studentpackage::with(
                         'studentpackagedetails',
                         'single_paper_student_package_tests'
                     )
-                    ->where('student_id', $student->id)
-                    ->where('order_number', $order_number)
-                    ->firstOrFail();
-                break;
+                        ->where('student_id', $student->id)
+                        ->where('order_number', $order_number)
+                        ->firstOrFail();
+                    break;
 
-            case 'live-classes':
+                case 'live-classes':
 
-                $order = LiveClassMembershipStudent::with(
+                    $order = LiveClassMembershipStudent::with(
                         'competitive_commission',
                         'examcategory'
                     )
-                    ->where('student_id', $student->id)
-                    ->where('order_number', $order_number)
-                    ->firstOrFail();
-                break;
+                        ->where('student_id', $student->id)
+                        ->where('order_number', $order_number)
+                        ->firstOrFail();
+                    break;
 
-            case 'teacher-on-call':
+                case 'teacher-on-call':
 
-                $order = StudentTeacherOnCallPackage::with(
+                    $order = StudentTeacherOnCallPackage::with(
                         'teacher',
                         'exam_category'
                     )
-                    ->where('student_id', $student->id)
-                    ->where('order_number', $order_number)
-                    ->firstOrFail();
-                break;
+                        ->where('student_id', $student->id)
+                        ->where('order_number', $order_number)
+                        ->firstOrFail();
+                    break;
 
-            case 'interviews':
+                case 'interviews':
 
-                $order = InterviewMembershipStudent::with(
+                    $order = InterviewMembershipStudent::with(
                         'competitive_commission',
                         'examcategory'
                     )
-                    ->where('student_id', $student->id)
-                    ->where('order_number', $order_number)
-                    ->firstOrFail();
-                break;
+                        ->where('student_id', $student->id)
+                        ->where('order_number', $order_number)
+                        ->firstOrFail();
+                    break;
 
-            default:
-                abort(404, 'Invalid Order Type');
+                default:
+                    abort(404, 'Invalid Order Type');
+            }
+
+            // ðŸ”¥ SAME NORMALIZATION
+            $order = normalizeOrder($order, $type);
+
+            $user = auth()->user();
+
+            return view('admin.student.student-order-invoice', compact(
+                'student',
+                'order',
+                'user',
+                'type'
+            ));
+
+        } catch (\Exception $ex) {
+
+            return redirect()
+                ->route('admin.manage-all-orders')
+                ->with('error', 'Invoice not found');
         }
-
-        // ðŸ”¥ SAME NORMALIZATION
-        $order = normalizeOrder($order, $type);
-
-        $user = auth()->user();
-
-        return view('admin.student.student-order-invoice', compact(
-            'student',
-            'order',
-            'user',
-            'type'
-        ));
-
-    } catch (\Exception $ex) {
-
-        return redirect()
-            ->route('admin.manage-all-orders')
-            ->with('error', 'Invoice not found');
     }
-}
 
 
     public function printstudentorderinvoice($type, $registration_number, $order_number)
-{
-    try {
+    {
+        try {
 
-        $student = Student::where('registration_number', $registration_number)
-            ->firstOrFail();
+            $student = Student::where('registration_number', $registration_number)
+                ->firstOrFail();
 
-        switch ($type) {
+            switch ($type) {
 
-            case 'test-series':
-            case 'series':
-            case 'single-papers':
-            case 'single_paper':
-                $order = Studentpackage::with(
+                case 'test-series':
+                case 'series':
+                case 'single-papers':
+                case 'single_paper':
+                    $order = Studentpackage::with(
                         'studentpackagedetails',
                         'single_paper_student_package_tests'
                     )
-                    ->where('student_id', $student->id)
-                    ->where('order_number', $order_number)
-                    ->firstOrFail();
-                break;
+                        ->where('student_id', $student->id)
+                        ->where('order_number', $order_number)
+                        ->firstOrFail();
+                    break;
 
-            case 'live-classes':
-                $order = LiveClassMembershipStudent::with(
+                case 'live-classes':
+                    $order = LiveClassMembershipStudent::with(
                         'competitive_commission',
                         'examcategory'
                     )
-                    ->where('student_id', $student->id)
-                    ->where('order_number', $order_number)
-                    ->firstOrFail();
-                break;
+                        ->where('student_id', $student->id)
+                        ->where('order_number', $order_number)
+                        ->firstOrFail();
+                    break;
 
-            case 'teacher-on-call':
-                $order = StudentTeacherOnCallPackage::with(
+                case 'teacher-on-call':
+                    $order = StudentTeacherOnCallPackage::with(
                         'teacher',
                         'exam_category'
                     )
-                    ->where('student_id', $student->id)
-                    ->where('order_number', $order_number)
-                    ->firstOrFail();
-                break;
+                        ->where('student_id', $student->id)
+                        ->where('order_number', $order_number)
+                        ->firstOrFail();
+                    break;
 
-            case 'interviews':
-                $order = InterviewMembershipStudent::with(
+                case 'interviews':
+                    $order = InterviewMembershipStudent::with(
                         'competitive_commission',
                         'examcategory'
                     )
-                    ->where('student_id', $student->id)
-                    ->where('order_number', $order_number)
-                    ->firstOrFail();
-                break;
+                        ->where('student_id', $student->id)
+                        ->where('order_number', $order_number)
+                        ->firstOrFail();
+                    break;
 
-            default:
-                abort(404, 'Invalid Order Type');
+                default:
+                    abort(404, 'Invalid Order Type');
+            }
+
+            // 🔥 SAME NORMALIZATION (CRITICAL)
+            $order = normalizeOrder($order, $type);
+
+            $user = auth()->user();
+
+            $pdf = \PDF::loadView(
+                'admin.student.print-student-order-invoice',
+                compact('student', 'order', 'user', 'type')
+            );
+
+            return $pdf->download("invoice-{$order->order_number}.pdf");
+
+        } catch (\Exception $ex) {
+
+            return redirect()
+                ->route('admin.manage-all-orders')
+                ->with('error', 'Unable to generate invoice');
         }
-
-        // 🔥 SAME NORMALIZATION (CRITICAL)
-        $order = normalizeOrder($order, $type);
-
-        $user = auth()->user();
-
-        $pdf = \PDF::loadView(
-            'admin.student.print-student-order-invoice',
-            compact('student', 'order', 'user', 'type')
-        );
-
-        return $pdf->download("invoice-{$order->order_number}.pdf");
-
-    } catch (\Exception $ex) {
-
-        return redirect()
-            ->route('admin.manage-all-orders')
-            ->with('error', 'Unable to generate invoice');
     }
-}
 
 
     public function changestudentpassword($id)
@@ -3724,13 +3732,13 @@ public function studentorderdetail($type, $registration_number, $order_number)
         ]);
     }
 
-    public function submitstudentpassword(Request $request,$id)
+    public function submitstudentpassword(Request $request, $id)
     {
         $requestData = $request->all();
         $validator = Validator::make($requestData, [
             'password' => 'required|confirmed',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             try {
                 $student = Student::findOrFail($id);
                 $student->update([
@@ -3742,38 +3750,38 @@ public function studentorderdetail($type, $registration_number, $order_number)
             } catch (\Exception $ex) {
                 return response()->json([
                     'success' => false,
-                    'msgText' =>$ex->getMessage(),
+                    'msgText' => $ex->getMessage(),
                 ]);
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
 
-    public function studentApprovePayment($registration_number,$order_number)
+    public function studentApprovePayment($registration_number, $order_number)
     {
         DB::beginTransaction();
         try {
-            $student = Student::where('registration_number',$registration_number)->firstOrFail();
-            $student_package = Studentpackage::where('student_id',$student->id)->where('order_number',$order_number)->firstOrFail();
+            $student = Student::where('registration_number', $registration_number)->firstOrFail();
+            $student_package = Studentpackage::where('student_id', $student->id)->where('order_number', $order_number)->firstOrFail();
             $student_package->update([
                 'payment_approved' => 'yes',
                 'payment_status' => 'paid',
                 'order_status' => 'active',
                 'order_activation_date' => now(),
             ]);
-            foreach($student_package->studentpackagedetails as $studentpackagedetail) {
+            foreach ($student_package->studentpackagedetails as $studentpackagedetail) {
                 $studentpackagedetail->update([
                     'package_activation_date' => now(),
                     'package_expiry_date' => now()->addDay($studentpackagedetail->package_validity)->toDateString(),
                     'package_status' => 'active',
                 ]);
             }
-            foreach($student_package->student_package_tests as $student_package_test) {
+            foreach ($student_package->student_package_tests as $student_package_test) {
                 $student_package_test->update([
                     'test_activation_date' => now(),
                     'test_expiry_date' => now()->addDay($student_package_test->test_validity)->toDateString(),
@@ -3781,10 +3789,10 @@ public function studentorderdetail($type, $registration_number, $order_number)
                 ]);
             }
             DB::commit();
-            return redirect()->back()->with('success','Payment Approved');
+            return redirect()->back()->with('success', 'Payment Approved');
         } catch (\Exception $ex) {
             DB::rollback();
-            return redirect()->back()->with('error','Error Encountered '.$ex->getMessage());
+            return redirect()->back()->with('error', 'Error Encountered ' . $ex->getMessage());
         }
     }
 

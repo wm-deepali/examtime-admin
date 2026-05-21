@@ -82,7 +82,7 @@ class QuestionController extends Controller
                 $type = $request->type;
                 $year = $request->type == "previous_year" ? $request->year : "";
 
-                $questions = Question::where('is_current_version', 1)->where('marked_for_approval', 'yes')->where('is_approved', 'yes')->when($search, function ($query0, $search) {
+                $questions = Question::where('marked_for_approval', 'yes')->where('is_approved', 'yes')->when($search, function ($query0, $search) {
                     return $query0->where('question', 'like', "%{$search}%");
                 })
                     ->when($exam_type, function ($query0, $exam_type) {
@@ -706,15 +706,23 @@ class QuestionController extends Controller
 
                 } else {
 
+
                     // old version inactive
-                    $newQuestion = Question::create(array_merge($data, [
+                    $newData = $question->toArray();
 
-                        'parent_question_id' => $question->parent_question_id,
+                    unset(
+                        $newData['id'],
+                        $newData['created_at'],
+                        $newData['updated_at']
+                    );
 
-                        'version_number' => $question->version_number + 1,
+                    $newData = array_merge($newData, $data);
 
-                        'is_current_version' => 1,
-                    ]));
+                    $newData['parent_question_id'] = $question->parent_question_id;
+                    $newData['version_number'] = $question->version_number + 1;
+                    $newData['is_current_version'] = 1;
+
+                    $newQuestion = Question::create($newData);
 
                     $question->update([
                         'is_current_version' => 0,
@@ -848,7 +856,8 @@ class QuestionController extends Controller
         if ($request->filled('id')) {
             try {
                 $subject = Subject::where("course_id", $request->id)->where('disabled', 'no')->get();
-                $test = Test::where('course_id', $request->id)->where('disabled', 'no')->get();
+                $test = Test::where('course_id', $request->id)->where('is_current_version', 1)
+                    ->where('disabled', 'no')->get();
                 return response()->json([
                     'msgCode' => '200',
                     'subject' => view('admin.ajax.subjectoptions')->with('subjects', $subject)->render(),
@@ -893,7 +902,10 @@ class QuestionController extends Controller
 
     public function managetestpaper()
     {
-        $tests = Test::has('questions', '>', '0')->with('questions')->get();
+        $tests = Test::where('is_current_version', 1)
+            ->has('questions', '>', '0')
+            ->with('questions')
+            ->get();
         return view('admin.question.manage-test-paper')->with([
             'tests' => $tests
         ]);
@@ -902,7 +914,9 @@ class QuestionController extends Controller
     public function viewtestpaper($id)
     {
         try {
-            $test = Test::findOrFail($id);
+            $test = Test::where('id', $id)
+                ->where('is_current_version', 1)
+                ->firstOrFail();
             return view('admin.question.view-test-paper')->with([
                 'test' => $test
             ]);

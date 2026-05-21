@@ -531,18 +531,34 @@ class QuestionController extends Controller
                         Storage::delete($question->image);
                     }
                 }
-                $question->update([
-                    'is_current_version' => 0
-                ]);
-                $newQuestion = Question::create(array_merge($data, [
-                    'parent_question_id' => $question->parent_question_id,
-                    'version_number' => $question->version_number + 1,
-                    'is_current_version' => 1,
-                    'teacher_id' => $teacher->id,
-                    'is_approved' => 'no',
-                    'approval_date' => null,
-                    'payment_status' => 'pending',
-                ]));
+  
+               $question->update([
+    'is_current_version' => 0
+]);
+
+$newData = $question->toArray();
+
+unset(
+    $newData['id'],
+    $newData['created_at'],
+    $newData['updated_at']
+);
+
+// overwrite only edited fields
+$newData = array_merge($newData, $data);
+
+// version fields
+$newData['parent_question_id'] = $question->parent_question_id;
+$newData['version_number'] = $question->version_number + 1;
+$newData['is_current_version'] = 1;
+
+// fields that should reset after teacher edit
+$newData['teacher_id'] = $teacher->id;
+$newData['is_approved'] = 'no';
+$newData['approval_date'] = null;
+$newData['payment_status'] = 'pending';
+
+$newQuestion = Question::create($newData);
                 if ($request->question_type == 'passage') {
                     if ($request->passage_question_type == 'true_false') {
                         $questions = json_decode($request->true_false_passage_question);
