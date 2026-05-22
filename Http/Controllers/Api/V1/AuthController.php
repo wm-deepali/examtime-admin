@@ -2485,123 +2485,116 @@ public function hextobin($hexString)
         $validator = Validator::make($requestData, [
             'test_series_id' => 'required',
             'type' => 'required|in:single_paper,series',
-            'payment_method'=>'required',
+            'payment_method' => 'required',
             'online_payment_mode' => 'required_if:payment_method,online',
         ]);
-        
-        if($validator->passes()) {
+
+        if ($validator->passes()) {
             DB::beginTransaction();
             try {
                 $student = Student::findOrFail(Auth::user()->id);
-                
-                
-                
-                $student_carts = StudentCart::where('student_id',$student->id)->get();
-                
-                $coupon = Coupon::where('coupon_code',$request->coupon_code)
-                ->whereIn('coupon_for', ['test_series','all'])
-                ->where('number_of_use_remaining','>',0)
-                ->where('status','active')
-                ->whereDate('active_from','<=',now())
-                ->whereDate('active_till','>=',now())
-                ->first();
-                
+
+
+
+                $student_carts = StudentCart::where('student_id', $student->id)->get();
+
+                $coupon = Coupon::where('coupon_code', $request->coupon_code)
+                    ->whereIn('coupon_for', ['test_series', 'all'])
+                    ->where('number_of_use_remaining', '>', 0)
+                    ->where('status', 'active')
+                    ->whereDate('active_from', '<=', now())
+                    ->whereDate('active_till', '>=', now())
+                    ->first();
+
                 $coupon_discount = 0;
                 $coupon_code = $coupon->coupon_code ?? Null;
-                 if($request->type == 'series') {
-                     $pdfCost = 0;
+                if ($request->type == 'series') {
+                    $pdfCost = 0;
                     $test_series = TestSeries::whereIn(
-    'id',
-    explode(",", $request->test_series_id)
-)
-->where('status','active')
-->where('is_current_version',1)
-->get();
-                   $total_cost = $test_series->sum('cost');
+                        'id',
+                        explode(",", $request->test_series_id)
+                    )
+                        ->where('status', 'active')
+                        ->where('is_current_version', 1)
+                        ->get();
+                    $total_cost = $test_series->sum('cost');
                     $total_discount = $test_series->sum('discount');
-                    $total_cost_after_discount = (float)$test_series->sum('cost_after_discount') + $pdfCost;
+                    $total_cost_after_discount = (float) $test_series->sum('cost_after_discount') + $pdfCost;
                     $total_cart_count = $test_series->count();
                 }
-               
-                if($request->type == 'single_paper') {
+
+                if ($request->type == 'single_paper') {
                     $total_cost = 0;
                     $total_discount = 0;
                     $total_cost_after_discount = 0;
-                    
+
                     $freeAttemptTestIds = StudentTestAttempt::where('student_id', $student->id)
                         ->whereIn('test_id', explode(",", $request->test_series_id))
                         ->where('purchase_type', 'free_test')
                         ->where('is_free_limit_use', 1)
                         ->pluck('test_id')
                         ->toArray();
-                    
-                   $tests = Test::whereIn('id', explode(",", $request->test_series_id))
-    ->where('status','active')
-    ->where('is_current_version',1)
-    ->get();
-                    
+
+                    $tests = Test::whereIn('id', explode(",", $request->test_series_id))
+                        ->where('status', 'active')
+                        ->where('is_current_version', 1)
+                        ->get();
+
                     foreach ($tests as $test) {
 
-                        $freeAttemptExistsForThisTest = in_array($test->id,$freeAttemptTestIds);
-                    
+                        $freeAttemptExistsForThisTest = in_array($test->id, $freeAttemptTestIds);
+
                         $price = $test->getEffectivePrice($freeAttemptExistsForThisTest);
-                    
+
                         $total_cost += $price['cost'];
                         $total_discount += $price['discount'];
                         $total_cost_after_discount += $price['cost_after_discount'];
-                        
+
                     }
-                    
+
                     $pdfCost = $student_carts->sum('pdf_cost') ?? 0;
                     //$total_cost = $test->sum('cost');
                     //$total_discount = $test->sum('discount');
                     //$total_cost_after_discount = (float)$test->sum('cost_after_discount') + $pdfCost;
-                    $total_cost_after_discount = (float)$total_cost_after_discount + $pdfCost;
+                    $total_cost_after_discount = (float) $total_cost_after_discount + $pdfCost;
                     $total_cart_count = $tests->count();
                 }
-                
-               if($coupon)
-               {
-                   if($total_cost_after_discount > $coupon->subtotal_range_begin && $total_cost_after_discount < $coupon->subtotal_range_end) {
-                       if($coupon->discount_type == 'percentage') {
-                            $discount = ($total_cost_after_discount*($coupon->discount)/100);
-                            if($coupon->max_discount > $discount) {
+
+                if ($coupon) {
+                    if ($total_cost_after_discount > $coupon->subtotal_range_begin && $total_cost_after_discount < $coupon->subtotal_range_end) {
+                        if ($coupon->discount_type == 'percentage') {
+                            $discount = ($total_cost_after_discount * ($coupon->discount) / 100);
+                            if ($coupon->max_discount > $discount) {
                                 $coupon_discount = $discount;
-                            }
-                            else
-                            {
+                            } else {
                                 $coupon_discount = $coupon->max_discount;
                             }
-                       }
-                       else
-                        {
+                        } else {
                             $coupon_discount = $coupon->discount;
                         }
-                    }
-                    else
-                   {
-                       return response()->json([
-                            'success'=>false,
+                    } else {
+                        return response()->json([
+                            'success' => false,
                             'code' => 422,
-                            'errors'=>[
+                            'errors' => [
                                 'coupon_code' => [
                                     'Subtotal Not applicable',
                                 ],
                             ],
                         ]);
-                   }
-               }
-               
-               
+                    }
+                }
+
+
 
                 $order_cost_after_coupon_discount = $total_cost_after_discount - $coupon_discount;
 
-                
+
                 $gst_setting = GstSetting::where('is_gst_apply', "yes")->first();
-                $admin = User::where('id',2)->firstOrFail();
-                while(true) {
-                    $order_number='SPN-'.random_int(1000000, 9999999);
-                    if (!Studentpackage::where('order_number',$order_number)->exists()) {
+                $admin = User::where('id', 2)->firstOrFail();
+                while (true) {
+                    $order_number = 'SPN-' . random_int(1000000, 9999999);
+                    if (!Studentpackage::where('order_number', $order_number)->exists()) {
                         break;
                     }
                 }
@@ -2609,59 +2602,59 @@ public function hextobin($hexString)
                     'student_id' => $student->id,
                     'order_number' => $order_number,
                     'total_items' => $total_cart_count,
-                    'order_cost' => round($total_cost,2),
-                    'order_discount' => round($total_discount/$total_cart_count,2),
-                    'order_discount_amount' => round(max($total_cost - ($total_cost_after_discount - $pdfCost), 0),2),
-                    'order_cost_after_discount' => round($total_cost_after_discount,2),
+                    'order_cost' => round($total_cost, 2),
+                    'order_discount' => round($total_discount / $total_cart_count, 2),
+                    'order_discount_amount' => round(max($total_cost - ($total_cost_after_discount - $pdfCost), 0), 2),
+                    'order_cost_after_discount' => round($total_cost_after_discount, 2),
                     'pdf_cost' => $pdfCost,
                     'coupon_discount' => $coupon_discount,
-                    'coupon_code'=> $coupon_code,
-                    'order_cost_after_coupon_discount' => round($order_cost_after_coupon_discount,2),
+                    'coupon_code' => $coupon_code,
+                    'order_cost_after_coupon_discount' => round($order_cost_after_coupon_discount, 2),
                     'extra_discount' => 0,
                     'extra_discount_amount' => 0,
-                    'order_cost_after_extra_discount' => round($order_cost_after_coupon_discount,2),
+                    'order_cost_after_extra_discount' => round($order_cost_after_coupon_discount, 2),
                     'gst_applicable' => 'yes',
                     'payment_method' => $request->payment_method,
                     'type' => $request->type,
                     'remark' => $request->remark,
                 );
-                if($student->state_id == $admin->state_id) {
-                    $cgst_percentage = $gst_setting->cgst  ?? 0;
-                    $sgst_percentage = $gst_setting->sgst  ?? 0;
+                if ($student->state_id == $admin->state_id) {
+                    $cgst_percentage = $gst_setting->cgst ?? 0;
+                    $sgst_percentage = $gst_setting->sgst ?? 0;
                     $total_gst_percentage = $cgst_percentage + $sgst_percentage;
-                    $sgst_amount = $total_cost_after_discount * ($sgst_percentage/100);
-                    $cgst_amount = $total_cost_after_discount * ($cgst_percentage/100);
+                    $sgst_amount = $total_cost_after_discount * ($sgst_percentage / 100);
+                    $cgst_amount = $total_cost_after_discount * ($cgst_percentage / 100);
                     $total_gst_amount = $sgst_amount + $cgst_amount;
                     $order_cost_after_gst = $order_cost_after_coupon_discount + $total_gst_amount;
-                    $studentPackageData['gst_type'] =isset($gst_setting) ? 'CGST + SGST' : null;
+                    $studentPackageData['gst_type'] = isset($gst_setting) ? 'CGST + SGST' : null;
                     $studentPackageData['igst_percentage'] = 0;
                     $studentPackageData['cgst_percentage'] = $cgst_percentage;
                     $studentPackageData['sgst_percentage'] = $sgst_percentage;
                     $studentPackageData['total_gst_percentage'] = $total_gst_percentage;
                     $studentPackageData['igst_amount'] = 0;
-                    $studentPackageData['cgst_amount'] = round($cgst_amount,2);
-                    $studentPackageData['sgst_amount'] = round($sgst_amount,2);
+                    $studentPackageData['cgst_amount'] = round($cgst_amount, 2);
+                    $studentPackageData['sgst_amount'] = round($sgst_amount, 2);
                     $studentPackageData['total_gst_amount'] = $total_gst_amount;
-                    $studentPackageData['order_cost_after_gst'] = round($order_cost_after_gst,2);
+                    $studentPackageData['order_cost_after_gst'] = round($order_cost_after_gst, 2);
                 } else {
-                    $igst_percentage = $gst_setting->igst  ?? 0;
+                    $igst_percentage = $gst_setting->igst ?? 0;
                     $total_gst_percentage = $igst_percentage;
-                    $igst_amount = $total_cost_after_discount * ($igst_percentage/100);
+                    $igst_amount = $total_cost_after_discount * ($igst_percentage / 100);
                     $total_gst_amount = $igst_amount;
                     $order_cost_after_gst = $order_cost_after_coupon_discount + $total_gst_amount;
-                    $studentPackageData['gst_type'] =isset($gst_setting) ? 'IGST' : null;
+                    $studentPackageData['gst_type'] = isset($gst_setting) ? 'IGST' : null;
                     $studentPackageData['igst_percentage'] = $igst_percentage;
                     $studentPackageData['cgst_percentage'] = 0;
                     $studentPackageData['sgst_percentage'] = 0;
                     $studentPackageData['total_gst_percentage'] = $total_gst_percentage;
-                    $studentPackageData['igst_amount'] = round($igst_amount,2);
+                    $studentPackageData['igst_amount'] = round($igst_amount, 2);
                     $studentPackageData['cgst_amount'] = 0;
                     $studentPackageData['sgst_amount'] = 0;
                     $studentPackageData['total_gst_amount'] = $total_gst_amount;
-                    $studentPackageData['order_cost_after_gst'] = round($order_cost_after_gst,2);
+                    $studentPackageData['order_cost_after_gst'] = round($order_cost_after_gst, 2);
                 }
 
-                if($request->payment_method == 'online') {
+                if ($request->payment_method == 'online') {
                     $studentPackageData['payment_status'] = 'failed';
                     $studentPackageData['order_status'] = 'pending';
                     $studentPackageData['payment_approved'] = 'no';
@@ -2669,11 +2662,11 @@ public function hextobin($hexString)
                     $studentPackageData['transaction_detail'] = Null;
                     $studentPackageData['order_activation_date'] = Null;
                     $studentPackageData['order_payment_date'] = Null;
-                } elseif($request->payment_method == 'wallet') {
-                    if($student->wallet_amount >= $order_cost_after_gst) {
-                        while(true) {
-                            $transaction_number='ONL-'.random_int(100000, 999999);
-                            if (!StudentWalletHistory::where('transaction_number',$transaction_number)->exists()) {
+                } elseif ($request->payment_method == 'wallet') {
+                    if ($student->wallet_amount >= $order_cost_after_gst) {
+                        while (true) {
+                            $transaction_number = 'ONL-' . random_int(100000, 999999);
+                            if (!StudentWalletHistory::where('transaction_number', $transaction_number)->exists()) {
                                 break;
                             }
                         }
@@ -2702,13 +2695,13 @@ public function hextobin($hexString)
                         $studentPackageData['transaction_detail'] = Null;
                         $studentPackageData['order_activation_date'] = now();
                         $studentPackageData['order_payment_date'] = now();
-                        
+
                     } else {
                         DB::rollback();
                         return response()->json([
-                            'success'=>false,
+                            'success' => false,
                             'code' => 422,
-                            'errors'=>[
+                            'errors' => [
                                 'payment_method' => [
                                     'Not Enough Balance in wallet',
                                 ],
@@ -2723,563 +2716,387 @@ public function hextobin($hexString)
                     ]);
                 }
                 $studentpackage = Studentpackage::create($studentPackageData);
-                if($request->type == 'series') {
-                           $seriess = TestSeries::whereIn(
-    'id',
-    explode(",", $request->test_series_id)
-)
-->where('is_current_version',1)
-->get();
-                            foreach($seriess as $series){
-                                $studentPackageDetailData = array(
-                                'student_id' => $student->id,
-                                'studentpackage_id' => $studentpackage->id,
-                                'test_series_id' => $series->id,
-                                'testpackage_id' => Null,
-                                'package_type' => $series->test_type,
-                                'package_language' => $series->language,
-                                'exam_type' => 'category_wise',
-                                'university_id' => Null,
-                                'course_id' => Null,
-                                'semester_id' => Null,
-                                'board_id' => Null,
-                                'grade_id' => Null,
-                                'competitive_commission_id' => $series->competitive_commission_id,
-                                'exam_category_id' => $series->exam_category_id,
-                                // 'test_series_category_id' => $series->test_series_category_id,
-                                'package_name' => $series->name,
-                                'package_description' => $series->description,
-                                'package_cost' => $series->cost,
-                                'package_discount' => $series->discount,
-                                'package_discount_amount' => $series->cost - $series->cost_after_discount,
-                                'package_cost_after_discount' => $series->cost_after_discount,
-                                'total_number_of_tests' => $series->total_number_of_tests,
-                                'number_of_attempt_allowed' => $series->number_of_attempt_allowed,
-                                'reshuffle_allowed' => $series->reshuffle_allowed,
-                                'package_validity' => $series->validity,
-                                'data_details' => $series->data_details,
-                            );
-                            if($request->payment_method == 'online') {
-                                $studentPackageDetailData['package_activation_date'] = Null;
-                                $studentPackageDetailData['package_expiry_date'] = Null;
-                                $studentPackageDetailData['package_status'] = 'pending';
-                            } else {
-                                $studentPackageDetailData['package_activation_date'] = now()->toDateString();
-                                $studentPackageDetailData['package_expiry_date'] = now()->addDay($series->validity)->toDateString();
-                                $studentPackageDetailData['package_status'] = 'active';
-                            }
-                            $studentpackagedetail = Studentpackagedetail::create($studentPackageDetailData);
-                            if(isset($series->test_series_details) && count($series->test_series_details) > 0) {
-                                foreach($series->test_series_details as $test_series_detail) {
-                                    $test = Test::findOrFail($test_series_detail->test_id);
-                                    $checkCart = StudentCart::where('student_id',$student->id)->where('id', $test->id)->where('is_pdf_purchase', 'yes')->first();
-                                    if($checkCart && !empty($checkCart) && $checkCart->pdf_cost > 0)
-                                    {
-                                        $pdf_cost = $checkCart->pdf_cost;
-                                        $is_pdf = $checkCart->is_pdf_purchase;
-                                    }
-                                    else
-                                    {
-                                        $pdf_cost = 0;
-                                        $is_pdf = "no";
-                                    }
-                                    
-                                    $attempt = StudentTestAttempt::firstOrNew([
-                                        'test_id'       => $test->id,
-                                        'package_id' => $studentpackage->id,
-                                        'student_id'    => $student->id,
-                                        'purchase_type' => $request->type,
-                                    ]);
-                                    
-                                    if (! $attempt->exists) {
-                                        $attempt->attempted_number = 0; 
-                                    }
-                                    
-                                    $attempt->re_attempt_allowed =
-                                       $series->number_of_attempt_allowed > 0 ? 'yes' : 'no';
-                                    
-                                    $attempt->re_attempt_number =
-                                        $series->number_of_attempt_allowed;
-                                    
-                                    $attempt->save();
-                                    
-                                    
-                                    
-                                    $studentPackageDetailTestsData = array(
-                                        'student_id' => $student->id,
-                                        'studentpackage_id' => $studentpackage->id,
-                                        'studentpackagedetail_id' => $studentpackagedetail->id,
-                                        'test_language' => $test->language,
-                                        'purchase_type' => $request->type,
-                                        'paper_type' => $test->paper_type,
-                                        'exam_type' => $test->exam_type,
-                                        'year' => $test->year,
-                                        'competitive_commission_id' => $test->competitive_commission_id,
-                                        'exam_category_id' => $test->exam_category_id,
-                                        'competitive_topic_ids' => $test->competitive_topic_ids,
-                                        'board_id' => $test->board_id,
-                                        'grade_id' => $test->grade_id,
-                                        'university_id' => $test->university_id,
-                                        'course_id' => $test->course_id,
-                                        'semester_id' => $test->semester_id,
-                                        'questioncategory' => $test->questioncategory,
-                                        'subject_id' => $test->subject_id,
-                                        'testpackage_id' => Null,
-                                        'test_series_id' => $series->id,
-                                        'test_id' => $test_series_detail->test_id,
-                                        'name' => $test->name,
-                                        'duration' => $test->duration,
-                                        'test_level_id' => $test->test_level_id,
-                                        'total_questions' => $test->total_questions,
-                                        'total_marks' => $test->total_marks,
-                                        'test_instruction_id' => $test->test_instruction_id,
-                                        'result_date_time' => $test->resultdatetime,
-                                        'test_solution_url' => $test->testsolutionurl,
-                                        'test_result_system' => $test->test_result_system,
-                                        'testmode' => $test->testmode,
-                                        'cost' => $test->cost,
-                                        'discount' => $test->discount,
-                                        'cost_after_discount' => $test->cost_after_discount,
-                                        'pdf_cost' => $pdf_cost,
-                                        'pdf' => $is_pdf,
-                                        'security_mode' => $test->securitymode,
-                                        'question_shuffling' => $test->questionshuffling,
-                                        're_attempt_allowed' => $series->number_of_attempt_allowed > 0  ? "yes" : "no",
-                                        're_attempt_number' => $series->number_of_attempt_allowed ?? 0,
-                                        'calculator_allowed' => $test->calculatorallowed,
-                                        'equation_from_browser' => $test->equationfrombrowser,
-                                        'has_negative_marks' => $test->has_negative_marks,
-                                         'question_type_mcq' => $test->total_questions_mcq ? "yes" : "no",
-                                        'number_of_questions_mcq' => $test->total_questions_mcq,
-                                        'positive_marks_per_question_mcq' => $test->positive_marks_per_question_mcq,
-                                        'negative_marks_per_question_mcq' => $test->negative_marks_per_question_mcq,
-                                        'question_type_mca' => $test->total_questions_mca ? "yes" : "no",
-                                        'number_of_questions_mca' => $test->total_questions_mca,
-                                        'positive_marks_per_question_mca' => $test->positive_marks_per_question_mca,
-                                        'negative_marks_per_question_mca' => $test->negative_marks_per_question_mca,
-                                        'question_type_digit_numeric' => $test->total_questions_digit_numeric ? "yes" : "no",
-                                        'number_of_questions_digit_numeric' => $test->total_questions_digit_numeric,
-                                        'positive_marks_per_question_digit_numeric' => $test->positive_marks_per_question_digit_numeric,
-                                        'negative_marks_per_question_digit_numeric' => $test->negative_marks_per_question_digit_numeric,
-                                        'question_type_passage' => $test->total_questions_passage ? "yes" : "no",
-                                        'number_of_questions_passage' => $test->total_questions_passage,
-                                        'positive_marks_per_question_passage' => $test->positive_marks_per_question_passage,
-                                        'negative_marks_per_question_passage' => $test->negative_marks_per_question_passage,
-                                        'question_type_reasoning' => $test->total_questions_reasoning ? "yes" : "no",
-                                        'number_of_questions_reasoning' => $test->total_questions_reasoning,
-                                        'positive_marks_per_question_reasoning' => $test->positive_marks_per_question_reasoning,
-                                        'negative_marks_per_question_reasoning' => $test->negative_marks_per_question_reasoning,
-                                        'question_type_true_false' => $test->total_questions_true_false ? "yes" : "no",
-                                        'number_of_questions_true_false' => $test->total_questions_true_false,
-                                        'positive_marks_per_question_true_false' => $test->positive_marks_per_question_true_false,
-                                        'negative_marks_per_question_true_false' => $test->negative_marks_per_question_true_false,
-                                        'question_type_fill_in_the_blank' => $test->total_questions_fill_in_the_blank ? "yes" : "no",
-                                        'number_of_questions_fill_in_the_blank' => $test->total_questions_fill_in_the_blank,
-                                        'positive_marks_per_question_fill_in_the_blank' => $test->positive_marks_per_question_fill_in_the_blank,
-                                        'negative_marks_per_question_fill_in_the_blank' => $test->negative_marks_per_question_fill_in_the_blank,
-                                        'section_details' => $test->section_details,
-                                        'has_section' => $test->has_section,
-                                        'purchasing_type' => 'package_wise',
-                                        'is_previous' => $test_series_detail->is_previous,
-                                        'test_validity' => 30,
-                                        'image' => $test->image,
-                                        'video' => $test->video,
-                                    );
-                                    if($request->payment_method == 'online') {
-                                        $studentPackageDetailTestsData['test_activation_date'] = Null;
-                                        $studentPackageDetailTestsData['test_expiry_date'] = Null;
-                                        $studentPackageDetailTestsData['test_status'] = 'pending';
-                                    } else {
-                                        $studentPackageDetailTestsData['test_activation_date'] = now()->toDateString();
-                                        $studentPackageDetailTestsData['test_expiry_date'] = now()->addDay(30)->toDateString();
-                                        $studentPackageDetailTestsData['test_status'] = 'active';
-                                    }
-                                    $student_package_test = StudentPackageTest::create($studentPackageDetailTestsData);
-                                    
-                                    $quetestDetails = TestDetail::where('test_id', $test->id)
-                                    ->get()
-                                    ->keyBy('question_id'); // map by question_id
-                                    
-                                    $question_ids = TestDetail::where('test_id',$test->id)->pluck('question_id')->toArray();
-                                    $questions = Question::whereIn('id',$question_ids)->get();
-                                    if(isset($questions) && count($questions)>0) {
-                                        foreach($questions as $question) {
-                                            
-                                            $qtdetail = $quetestDetails[$question->id] ?? null;
-                                            
-                                          $d =  StudentPackageTestQuestion::create([
-                                                'student_id' => $student->id,
-                                                'studentpackage_id' => $studentpackage->id,
-                                                'studentpackagedetail_id' => $studentpackagedetail->id,
-                                                'student_package_test_id' => $student_package_test->id,
-                                                'exam_type' => $question->exam_type,
-                                                'competitive_commission_id' => $question->competitive_commission_id,
-                                                'exam_category_id' => $question->exam_category_id,
-                                                'competitive_topic_id' => $question->competitive_topic_id,
-                                                'board_id' => $question->board_id,
-                                                'grade_id' => $question->grade_id,
-                                                'university_id' => $question->university_id,
-                                                'course_id' => $question->course_id,
-                                                'semester_id' => $question->semester_id,
-                                                'subject_id' => $question->subject_id,
-                                                'topic_id' => $question->topic_id,
-                                                'test_level_id' => $question->test_level_id,
-                                                'haveinstruction' => $question->has_instruction,
-                                                'haveoptione' => $question->has_option_e,
-                                                'havesolution' => $question->has_solution,
-                                                'havepassage' => $question->havepassage ?? "no",
-                                                'questiontype' => $question->question_type,
-                                                'questionlanguage' => $question->language,
-                                                'instruction' => $question->instruction,
-                                                'question' => $question->question,
-                                                'passagecode' => $question->passagecode,
-                                                'column1option' => $question->column1option,
-                                                'column2option' => $question->column2option,
-                                                'answer' => $question->answer,
-                                                'answera' => $question->answera,
-                                                'answerb' => $question->answerb,
-                                                'answerc' => $question->answerc,
-                                                'answerd' => $question->answerd,
-                                                'answere' => $question->answere,
-                                                'optiona' => $question->option_a,
-                                                'optionb' => $question->option_b,
-                                                'optionc' => $question->option_c,
-                                                'optiond' => $question->option_d,
-                                                'optione' => $question->option_e,
-                                                'solution' => $question->solution,
-                                                'passagequestiontype' => $question->passage_question_type,
-                                                'answer_format' => $question->answer_format,
-                                                'has_year' => $question->has_year,
-                                                'year' => $question->year,
-                                                 "question_id"=>$question->id,
-                                                  'positive_mark' => $qtdetail->positive_marks ?? null,
-                                                    'negative_mark' => $qtdetail->negative_marks ?? 0,
-                                            ]);
-                                            if($question->passage_question_type=="multiple_choice"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                 "question_id"=>$detail->id,
-                                                ]);
-                                                }
-                                                
-                                            }
-                                            if($question->passage_question_type=="true_false"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                "question_id"=>$detail->id,
-                                                ]);
-                                                }
-                                                
-                                            }
-                                            if($question->passage_question_type=="reasoning_subjective"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                "question_id"=>$detail->id,
-                                                ]);
-                                                }
-                                                
-                                            }
-                                            
-                                        }
-                                    }
-                                }
-                            }
-                            }
-                            
-                        } elseif($request->type == 'single_paper') {
-                            $tests = Test::whereIn('id', explode(",", $request->test_series_id))
-    ->where('is_current_version',1)
-    ->get();
-                            foreach($tests as $test){
-                                
-                                $checkCart = StudentCart::where('student_id',$student->id)->where('id', $test->id)->where('is_pdf_purchase', 'yes')->first();
-                                if($checkCart && !empty($checkCart) && $checkCart->pdf_cost > 0)
-                                {
+                if ($request->type == 'series') {
+                    $seriess = TestSeries::whereIn(
+                        'id',
+                        explode(",", $request->test_series_id)
+                    )
+                        ->where('is_current_version', 1)
+                        ->get();
+                    foreach ($seriess as $series) {
+                        $studentPackageDetailData = array(
+                            'student_id' => $student->id,
+                            'studentpackage_id' => $studentpackage->id,
+                            'test_series_id' => $series->id,
+                            'testpackage_id' => Null,
+                            'package_type' => $series->test_type,
+                            'package_language' => $series->language,
+                            'exam_type' => 'category_wise',
+                            'university_id' => Null,
+                            'course_id' => Null,
+                            'semester_id' => Null,
+                            'board_id' => Null,
+                            'grade_id' => Null,
+                            'competitive_commission_id' => $series->competitive_commission_id,
+                            'exam_category_id' => $series->exam_category_id,
+                            // 'test_series_category_id' => $series->test_series_category_id,
+                            'package_name' => $series->name,
+                            'package_description' => $series->description,
+                            'package_cost' => $series->cost,
+                            'package_discount' => $series->discount,
+                            'package_discount_amount' => $series->cost - $series->cost_after_discount,
+                            'package_cost_after_discount' => $series->cost_after_discount,
+                            'total_number_of_tests' => $series->total_number_of_tests,
+                            'number_of_attempt_allowed' => $series->number_of_attempt_allowed,
+                            'reshuffle_allowed' => $series->reshuffle_allowed,
+                            'package_validity' => $series->validity,
+                            'data_details' => $series->data_details,
+                        );
+                        if ($request->payment_method == 'online') {
+                            $studentPackageDetailData['package_activation_date'] = Null;
+                            $studentPackageDetailData['package_expiry_date'] = Null;
+                            $studentPackageDetailData['package_status'] = 'pending';
+                        } else {
+                            $studentPackageDetailData['package_activation_date'] = now()->toDateString();
+                            $studentPackageDetailData['package_expiry_date'] = now()->addDay($series->validity)->toDateString();
+                            $studentPackageDetailData['package_status'] = 'active';
+                        }
+                        $studentpackagedetail = Studentpackagedetail::create($studentPackageDetailData);
+                        if (isset($series->test_series_details) && count($series->test_series_details) > 0) {
+                            foreach ($series->test_series_details as $test_series_detail) {
+                                $test = Test::findOrFail($test_series_detail->test_id);
+                                $checkCart = StudentCart::where('student_id', $student->id)->where('id', $test->id)->where('is_pdf_purchase', 'yes')->first();
+                                if ($checkCart && !empty($checkCart) && $checkCart->pdf_cost > 0) {
                                     $pdf_cost = $checkCart->pdf_cost;
                                     $is_pdf = $checkCart->is_pdf_purchase;
-                                }
-                                else
-                                {
+                                } else {
                                     $pdf_cost = 0;
                                     $is_pdf = "no";
                                 }
-                                
+
                                 $attempt = StudentTestAttempt::firstOrNew([
-                                        'test_id'       => $test->id,
-                                        'student_id'    => $student->id,
-                                         'package_id' => $studentpackage->id,
-                                        'purchase_type' => $request->type,
-                                    ]);
-                                    
-                                    if (! $attempt->exists) {
-                                        $attempt->attempted_number = 0;
-                                    }
-                                    
-                                    $attempt->re_attempt_allowed =
-                                       $test->number_of_re_attempt_allowed > 0 ? 'yes' : 'no';
-                                    
-                                    $attempt->re_attempt_number =
-                                        $test->number_of_re_attempt_allowed;
-                                    
-                                    $attempt->save();
-                                    
-                                $freeAttemptExists = StudentTestAttempt::where('student_id', $student->id)
-                                ->where('test_id', $test->id)
-                                ->where('purchase_type', 'free_test')
-                                ->where('is_free_limit_use', 1)
-                                ->exists();
-                                
-                                if($freeAttemptExists && $test->testmode == "free") {
-                                    $cost = $test->cost_after_free_limit;
-                                    $discount = $test->cost_discount_after_free_limit;
-                                    $cost_after_discount = $test->cost_after_free_limit_discount;
-                                    $testmode = "paid";
+                                    'test_id' => $test->id,
+                                    'package_id' => $studentpackage->id,
+                                    'student_id' => $student->id,
+                                    'purchase_type' => $request->type,
+                                ]);
+
+                                if (!$attempt->exists) {
+                                    $attempt->attempted_number = 0;
                                 }
-                                else
-                                {
-                                    $cost = $test->cost;
-                                    $discount = $test->discount;
-                                    $cost_after_discount = $test->cost_after_discount;
-                                    $testmode = $test->testmode;
-                                }
-                                
-                                
+
+                                $attempt->re_attempt_allowed =
+                                    $series->number_of_attempt_allowed > 0 ? 'yes' : 'no';
+
+                                $attempt->re_attempt_number =
+                                    $series->number_of_attempt_allowed;
+
+                                $attempt->save();
+
+
+
                                 $studentPackageDetailTestsData = array(
-                                'student_id' => $student->id,
-                                'studentpackage_id' => $studentpackage->id,
-                                'studentpackagedetail_id' => Null,
-                                'test_language' => $test->language,
-                                'purchase_type' => $request->type,
-                                'paper_type' => $test->paper_type,
-                                'exam_type' => $test->exam_type,
-                                'year' => $test->year,
-                                'competitive_commission_id' => $test->competitive_commission_id,
-                                'exam_category_id' => $test->exam_category_id,
-                                'competitive_topic_ids' => $test->competitive_topic_ids,
-                                'board_id' => $test->board_id,
-                                'grade_id' => $test->grade_id,
-                                'university_id' => $test->university_id,
-                                'course_id' => $test->course_id,
-                                'semester_id' => $test->semester_id,
-                                'questioncategory' => $test->questioncategory,
-                                'subject_id' => $test->subject_id,
-                                'testpackage_id' => Null,
-                                'test_series_id' => Null,
-                                'test_id' => $test->id,
-                                'name' => $test->name,
-                                'duration' => $test->duration,
-                                'test_level_id' => $test->test_level_id,
-                                'total_questions' => $test->total_questions,
-                                'total_marks' => $test->total_marks,
-                                'test_instruction_id' => $test->test_instruction_id,
-                                'result_date_time' => $test->result_date_time,
-                                'test_solution_url' => $test->test_solution_url,
-                                'test_result_system' => $test->test_result_system,
-                                'testmode' => $testmode,
-                                'cost' => $cost,
-                                'discount' => $discount,
-                                'cost_after_discount' => $cost_after_discount,
-                                'pdf_cost' => $pdf_cost,
-                                'pdf' => $is_pdf,
-                                'security_mode' => $test->security_mode,
-                                'question_shuffling' => $test->question_shuffling,
-                                're_attempt_allowed' => $test->number_of_re_attempt_allowed > 0 ? "yes" : "no",
-                                're_attempt_number' => $test->number_of_re_attempt_allowed ?? 0,
-                                'calculator_allowed' => $test->calculator_allowed,
-                                'equation_from_browser' => $test->equation_from_browser ?? "no",
-                                'has_negative_marks' => $test->has_negative_marks,
-                                'question_type_mcq' => $test->total_questions_mcq ? "yes" : "no",
-                                'number_of_questions_mcq' => $test->total_questions_mcq,
-                                'positive_marks_per_question_mcq' => $test->positive_marks_per_question_mcq,
-                                'negative_marks_per_question_mcq' => $test->negative_marks_per_question_mcq,
-                                'question_type_mca' => $test->total_questions_mca ? "yes" : "no",
-                                'number_of_questions_mca' => $test->total_questions_mca,
-                                'positive_marks_per_question_mca' => $test->positive_marks_per_question_mca,
-                                'negative_marks_per_question_mca' => $test->negative_marks_per_question_mca,
-                                'question_type_digit_numeric' => $test->total_questions_digit_numeric ? "yes" : "no",
-                                'number_of_questions_digit_numeric' => $test->total_questions_digit_numeric,
-                                'positive_marks_per_question_digit_numeric' => $test->positive_marks_per_question_digit_numeric,
-                                'negative_marks_per_question_digit_numeric' => $test->negative_marks_per_question_digit_numeric,
-                                'question_type_passage' => $test->total_questions_passage ? "yes" : "no",
-                                'number_of_questions_passage' => $test->total_questions_passage,
-                                'positive_marks_per_question_passage' => $test->positive_marks_per_question_passage,
-                                'negative_marks_per_question_passage' => $test->negative_marks_per_question_passage,
-                                'question_type_reasoning' => $test->total_questions_reasoning ? "yes" : "no",
-                                'number_of_questions_reasoning' => $test->total_questions_reasoning,
-                                'positive_marks_per_question_reasoning' => $test->positive_marks_per_question_reasoning,
-                                'negative_marks_per_question_reasoning' => $test->negative_marks_per_question_reasoning,
-                                'question_type_true_false' => $test->total_questions_true_false ? "yes" : "no",
-                                'number_of_questions_true_false' => $test->total_questions_true_false,
-                                'positive_marks_per_question_true_false' => $test->positive_marks_per_question_true_false,
-                                'negative_marks_per_question_true_false' => $test->negative_marks_per_question_true_false,
-                                'question_type_fill_in_the_blank' => $test->total_questions_fill_in_the_blank ? "yes" : "no",
-                                'number_of_questions_fill_in_the_blank' => $test->total_questions_fill_in_the_blank ?? 0,
-                                'positive_marks_per_question_fill_in_the_blank' => $test->positive_marks_per_question_fill_in_the_blank,
-                                'negative_marks_per_question_fill_in_the_blank' => $test->negative_marks_per_question_fill_in_the_blank,
-                                'section_details' => $test->section_details,
-                                'has_section' => $test->has_section,
-                                'purchasing_type' => 'single_paper',
-                                'is_previous' => Null,
-                                'test_validity' => 30,
-                                'image' => $test->image, 
-                                'video' => $test->video,
-                            );
-                            if($request->payment_method == 'online') {
-                                $studentPackageDetailTestsData['test_activation_date'] = Null;
-                                $studentPackageDetailTestsData['test_expiry_date'] = Null;
-                                $studentPackageDetailTestsData['test_status'] = 'pending';
-                            } else {
-                                $studentPackageDetailTestsData['test_activation_date'] = now()->toDateString();
-                                $studentPackageDetailTestsData['test_expiry_date'] = now()->addDay(30)->toDateString();
-                                $studentPackageDetailTestsData['test_status'] = 'active';
+                                    'student_id' => $student->id,
+                                    'studentpackage_id' => $studentpackage->id,
+                                    'studentpackagedetail_id' => $studentpackagedetail->id,
+                                    'test_language' => $test->language,
+                                    'purchase_type' => $request->type,
+                                    'paper_type' => $test->paper_type,
+                                    'exam_type' => $test->exam_type,
+                                    'year' => $test->year,
+                                    'competitive_commission_id' => $test->competitive_commission_id,
+                                    'exam_category_id' => $test->exam_category_id,
+                                    'competitive_topic_ids' => $test->competitive_topic_ids,
+                                    'board_id' => $test->board_id,
+                                    'grade_id' => $test->grade_id,
+                                    'university_id' => $test->university_id,
+                                    'course_id' => $test->course_id,
+                                    'semester_id' => $test->semester_id,
+                                    'questioncategory' => $test->questioncategory,
+                                    'subject_id' => $test->subject_id,
+                                    'testpackage_id' => Null,
+                                    'test_series_id' => $series->id,
+                                    'test_id' => $test_series_detail->test_id,
+                                    'name' => $test->name,
+                                    'duration' => $test->duration,
+                                    'test_level_id' => $test->test_level_id,
+                                    'total_questions' => $test->total_questions,
+                                    'total_marks' => $test->total_marks,
+                                    'test_instruction_id' => $test->test_instruction_id,
+                                    'result_date_time' => $test->resultdatetime,
+                                    'test_solution_url' => $test->testsolutionurl,
+                                    'test_result_system' => $test->test_result_system,
+                                    'testmode' => $test->testmode,
+                                    'cost' => $test->cost,
+                                    'discount' => $test->discount,
+                                    'cost_after_discount' => $test->cost_after_discount,
+                                    'pdf_cost' => $pdf_cost,
+                                    'pdf' => $is_pdf,
+                                    'security_mode' => $test->securitymode,
+                                    'question_shuffling' => $test->questionshuffling,
+                                    're_attempt_allowed' => $series->number_of_attempt_allowed > 0 ? "yes" : "no",
+                                    're_attempt_number' => $series->number_of_attempt_allowed ?? 0,
+                                    'calculator_allowed' => $test->calculatorallowed,
+                                    'equation_from_browser' => $test->equationfrombrowser,
+                                    'has_negative_marks' => $test->has_negative_marks,
+                                    'question_type_mcq' => $test->total_questions_mcq ? "yes" : "no",
+                                    'number_of_questions_mcq' => $test->total_questions_mcq,
+                                    'positive_marks_per_question_mcq' => $test->positive_marks_per_question_mcq,
+                                    'negative_marks_per_question_mcq' => $test->negative_marks_per_question_mcq,
+                                    'question_type_mca' => $test->total_questions_mca ? "yes" : "no",
+                                    'number_of_questions_mca' => $test->total_questions_mca,
+                                    'positive_marks_per_question_mca' => $test->positive_marks_per_question_mca,
+                                    'negative_marks_per_question_mca' => $test->negative_marks_per_question_mca,
+                                    'question_type_digit_numeric' => $test->total_questions_digit_numeric ? "yes" : "no",
+                                    'number_of_questions_digit_numeric' => $test->total_questions_digit_numeric,
+                                    'positive_marks_per_question_digit_numeric' => $test->positive_marks_per_question_digit_numeric,
+                                    'negative_marks_per_question_digit_numeric' => $test->negative_marks_per_question_digit_numeric,
+                                    'question_type_passage' => $test->total_questions_passage ? "yes" : "no",
+                                    'number_of_questions_passage' => $test->total_questions_passage,
+                                    'positive_marks_per_question_passage' => $test->positive_marks_per_question_passage,
+                                    'negative_marks_per_question_passage' => $test->negative_marks_per_question_passage,
+                                    'question_type_reasoning' => $test->total_questions_reasoning ? "yes" : "no",
+                                    'number_of_questions_reasoning' => $test->total_questions_reasoning,
+                                    'positive_marks_per_question_reasoning' => $test->positive_marks_per_question_reasoning,
+                                    'negative_marks_per_question_reasoning' => $test->negative_marks_per_question_reasoning,
+                                    'question_type_true_false' => $test->total_questions_true_false ? "yes" : "no",
+                                    'number_of_questions_true_false' => $test->total_questions_true_false,
+                                    'positive_marks_per_question_true_false' => $test->positive_marks_per_question_true_false,
+                                    'negative_marks_per_question_true_false' => $test->negative_marks_per_question_true_false,
+                                    'question_type_fill_in_the_blank' => $test->total_questions_fill_in_the_blank ? "yes" : "no",
+                                    'number_of_questions_fill_in_the_blank' => $test->total_questions_fill_in_the_blank,
+                                    'positive_marks_per_question_fill_in_the_blank' => $test->positive_marks_per_question_fill_in_the_blank,
+                                    'negative_marks_per_question_fill_in_the_blank' => $test->negative_marks_per_question_fill_in_the_blank,
+                                    'section_details' => $test->section_details,
+                                    'has_section' => $test->has_section,
+                                    'purchasing_type' => 'package_wise',
+                                    'is_previous' => $test_series_detail->is_previous,
+                                    'test_validity' => 30,
+                                    'image' => $test->image,
+                                    'video' => $test->video,
+                                );
+                                if ($request->payment_method == 'online') {
+                                    $studentPackageDetailTestsData['test_activation_date'] = Null;
+                                    $studentPackageDetailTestsData['test_expiry_date'] = Null;
+                                    $studentPackageDetailTestsData['test_status'] = 'pending';
+                                } else {
+                                    $studentPackageDetailTestsData['test_activation_date'] = now()->toDateString();
+                                    $studentPackageDetailTestsData['test_expiry_date'] = now()->addDay(30)->toDateString();
+                                    $studentPackageDetailTestsData['test_status'] = 'active';
+                                }
+                                $student_package_test = StudentPackageTest::create($studentPackageDetailTestsData);
+
+                                $quetestDetails = TestDetail::where('test_id', $test->id)
+                                    ->get()
+                                    ->keyBy('question_id'); // map by question_id
+
+                                $question_ids = TestDetail::where('test_id', $test->id)->pluck('question_id')->toArray();
+                                $questions = Question::whereIn('id', $question_ids)->get();
+                                if (isset($questions) && count($questions) > 0) {
+                                    foreach ($questions as $question) {
+
+                                        $qtdetail = $quetestDetails[$question->id] ?? null;
+
+                                        $d = StudentPackageTestQuestion::create([
+                                            'student_id' => $student->id,
+                                            'studentpackage_id' => $studentpackage->id,
+                                            'studentpackagedetail_id' => $studentpackagedetail->id,
+                                            'student_package_test_id' => $student_package_test->id,
+
+                                            'question_id' => $question->id,
+
+                                            'positive_mark' => $qtdetail->positive_marks ?? 0,
+                                            'negative_mark' => $qtdetail->negative_marks ?? 0,
+                                        ]);
+
+                        
+
+                                    }
+                                }
                             }
-                            $student_package_test = StudentPackageTest::create($studentPackageDetailTestsData);
-                            
-                            $quetestDetails = TestDetail::where('test_id', $test->id)
+                        }
+                    }
+
+                } elseif ($request->type == 'single_paper') {
+                    $tests = Test::whereIn('id', explode(",", $request->test_series_id))
+                        ->where('is_current_version', 1)
+                        ->get();
+                    foreach ($tests as $test) {
+
+                        $checkCart = StudentCart::where('student_id', $student->id)->where('id', $test->id)->where('is_pdf_purchase', 'yes')->first();
+                        if ($checkCart && !empty($checkCart) && $checkCart->pdf_cost > 0) {
+                            $pdf_cost = $checkCart->pdf_cost;
+                            $is_pdf = $checkCart->is_pdf_purchase;
+                        } else {
+                            $pdf_cost = 0;
+                            $is_pdf = "no";
+                        }
+
+                        $attempt = StudentTestAttempt::firstOrNew([
+                            'test_id' => $test->id,
+                            'student_id' => $student->id,
+                            'package_id' => $studentpackage->id,
+                            'purchase_type' => $request->type,
+                        ]);
+
+                        if (!$attempt->exists) {
+                            $attempt->attempted_number = 0;
+                        }
+
+                        $attempt->re_attempt_allowed =
+                            $test->number_of_re_attempt_allowed > 0 ? 'yes' : 'no';
+
+                        $attempt->re_attempt_number =
+                            $test->number_of_re_attempt_allowed;
+
+                        $attempt->save();
+
+                        $freeAttemptExists = StudentTestAttempt::where('student_id', $student->id)
+                            ->where('test_id', $test->id)
+                            ->where('purchase_type', 'free_test')
+                            ->where('is_free_limit_use', 1)
+                            ->exists();
+
+                        if ($freeAttemptExists && $test->testmode == "free") {
+                            $cost = $test->cost_after_free_limit;
+                            $discount = $test->cost_discount_after_free_limit;
+                            $cost_after_discount = $test->cost_after_free_limit_discount;
+                            $testmode = "paid";
+                        } else {
+                            $cost = $test->cost;
+                            $discount = $test->discount;
+                            $cost_after_discount = $test->cost_after_discount;
+                            $testmode = $test->testmode;
+                        }
+
+
+                        $studentPackageDetailTestsData = array(
+                            'student_id' => $student->id,
+                            'studentpackage_id' => $studentpackage->id,
+                            'studentpackagedetail_id' => Null,
+                            'test_language' => $test->language,
+                            'purchase_type' => $request->type,
+                            'paper_type' => $test->paper_type,
+                            'exam_type' => $test->exam_type,
+                            'year' => $test->year,
+                            'competitive_commission_id' => $test->competitive_commission_id,
+                            'exam_category_id' => $test->exam_category_id,
+                            'competitive_topic_ids' => $test->competitive_topic_ids,
+                            'board_id' => $test->board_id,
+                            'grade_id' => $test->grade_id,
+                            'university_id' => $test->university_id,
+                            'course_id' => $test->course_id,
+                            'semester_id' => $test->semester_id,
+                            'questioncategory' => $test->questioncategory,
+                            'subject_id' => $test->subject_id,
+                            'testpackage_id' => Null,
+                            'test_series_id' => Null,
+                            'test_id' => $test->id,
+                            'name' => $test->name,
+                            'duration' => $test->duration,
+                            'test_level_id' => $test->test_level_id,
+                            'total_questions' => $test->total_questions,
+                            'total_marks' => $test->total_marks,
+                            'test_instruction_id' => $test->test_instruction_id,
+                            'result_date_time' => $test->result_date_time,
+                            'test_solution_url' => $test->test_solution_url,
+                            'test_result_system' => $test->test_result_system,
+                            'testmode' => $testmode,
+                            'cost' => $cost,
+                            'discount' => $discount,
+                            'cost_after_discount' => $cost_after_discount,
+                            'pdf_cost' => $pdf_cost,
+                            'pdf' => $is_pdf,
+                            'security_mode' => $test->security_mode,
+                            'question_shuffling' => $test->question_shuffling,
+                            're_attempt_allowed' => $test->number_of_re_attempt_allowed > 0 ? "yes" : "no",
+                            're_attempt_number' => $test->number_of_re_attempt_allowed ?? 0,
+                            'calculator_allowed' => $test->calculator_allowed,
+                            'equation_from_browser' => $test->equation_from_browser ?? "no",
+                            'has_negative_marks' => $test->has_negative_marks,
+                            'question_type_mcq' => $test->total_questions_mcq ? "yes" : "no",
+                            'number_of_questions_mcq' => $test->total_questions_mcq,
+                            'positive_marks_per_question_mcq' => $test->positive_marks_per_question_mcq,
+                            'negative_marks_per_question_mcq' => $test->negative_marks_per_question_mcq,
+                            'question_type_mca' => $test->total_questions_mca ? "yes" : "no",
+                            'number_of_questions_mca' => $test->total_questions_mca,
+                            'positive_marks_per_question_mca' => $test->positive_marks_per_question_mca,
+                            'negative_marks_per_question_mca' => $test->negative_marks_per_question_mca,
+                            'question_type_digit_numeric' => $test->total_questions_digit_numeric ? "yes" : "no",
+                            'number_of_questions_digit_numeric' => $test->total_questions_digit_numeric,
+                            'positive_marks_per_question_digit_numeric' => $test->positive_marks_per_question_digit_numeric,
+                            'negative_marks_per_question_digit_numeric' => $test->negative_marks_per_question_digit_numeric,
+                            'question_type_passage' => $test->total_questions_passage ? "yes" : "no",
+                            'number_of_questions_passage' => $test->total_questions_passage,
+                            'positive_marks_per_question_passage' => $test->positive_marks_per_question_passage,
+                            'negative_marks_per_question_passage' => $test->negative_marks_per_question_passage,
+                            'question_type_reasoning' => $test->total_questions_reasoning ? "yes" : "no",
+                            'number_of_questions_reasoning' => $test->total_questions_reasoning,
+                            'positive_marks_per_question_reasoning' => $test->positive_marks_per_question_reasoning,
+                            'negative_marks_per_question_reasoning' => $test->negative_marks_per_question_reasoning,
+                            'question_type_true_false' => $test->total_questions_true_false ? "yes" : "no",
+                            'number_of_questions_true_false' => $test->total_questions_true_false,
+                            'positive_marks_per_question_true_false' => $test->positive_marks_per_question_true_false,
+                            'negative_marks_per_question_true_false' => $test->negative_marks_per_question_true_false,
+                            'question_type_fill_in_the_blank' => $test->total_questions_fill_in_the_blank ? "yes" : "no",
+                            'number_of_questions_fill_in_the_blank' => $test->total_questions_fill_in_the_blank ?? 0,
+                            'positive_marks_per_question_fill_in_the_blank' => $test->positive_marks_per_question_fill_in_the_blank,
+                            'negative_marks_per_question_fill_in_the_blank' => $test->negative_marks_per_question_fill_in_the_blank,
+                            'section_details' => $test->section_details,
+                            'has_section' => $test->has_section,
+                            'purchasing_type' => 'single_paper',
+                            'is_previous' => Null,
+                            'test_validity' => 30,
+                            'image' => $test->image,
+                            'video' => $test->video,
+                        );
+                        if ($request->payment_method == 'online') {
+                            $studentPackageDetailTestsData['test_activation_date'] = Null;
+                            $studentPackageDetailTestsData['test_expiry_date'] = Null;
+                            $studentPackageDetailTestsData['test_status'] = 'pending';
+                        } else {
+                            $studentPackageDetailTestsData['test_activation_date'] = now()->toDateString();
+                            $studentPackageDetailTestsData['test_expiry_date'] = now()->addDay(30)->toDateString();
+                            $studentPackageDetailTestsData['test_status'] = 'active';
+                        }
+                        $student_package_test = StudentPackageTest::create($studentPackageDetailTestsData);
+
+                        $quetestDetails = TestDetail::where('test_id', $test->id)
                             ->get()
                             ->keyBy('question_id'); // map by question_id
-                            
-                            $question_ids = TestDetail::where('test_id',$test->id)->pluck('question_id')->toArray();
-                            $questions = Question::whereIn('id',$question_ids)->get();
-                            if(isset($questions) && count($questions)>0) {
-                                foreach($questions as $question) {
-                                    $qtdetail = $quetestDetails[$question->id] ?? null;
-                                  $d =  StudentPackageTestQuestion::create([
-                                        'student_id' => $student->id,
-                                        'studentpackage_id' => $studentpackage->id,
-                                        'studentpackagedetail_id' => Null,
-                                        'student_package_test_id' => $student_package_test->id,
-                                        'exam_type' => $question->exam_type,
-                                        'competitive_commission_id' => $question->competitive_commission_id,
-                                        'exam_category_id' => $question->exam_category_id,
-                                        'competitive_topic_id' => $question->competitive_topic_id,
-                                        'board_id' => $question->board_id,
-                                        'grade_id' => $question->grade_id,
-                                        'university_id' => $question->university_id,
-                                        'course_id' => $question->course_id,
-                                        'semester_id' => $question->semester_id,
-                                        'subject_id' => $question->subject_id,
-                                        'topic_id' => $question->topic_id,
-                                        'test_level_id' => $question->test_level_id,
-                                        'haveinstruction' => $question->haveinstruction ? "yes":"no",
-                                        'haveoptione' => $question->haveoptione ? "yes":"no", 
-                                        'havesolution' => $question->havesolution ? "yes":"no",
-                                        'havepassage' => $question->havepassage ? "yes":"no",
-                                        'questiontype' => $question->question_type ?? "NULL",
-                                        'questionlanguage' => $question->questionlanguage =="hindi" ? "hindi" :"english",
-                                        'instruction' => $question->instruction,
-                                        'question' => $question->question,
-                                        'passagecode' => $question->passagecode,
-                                        'column1option' => $question->column1option,
-                                        'column2option' => $question->column2option,
-                                        'answer' => $question->answer,
-                                        'answera' => $question->answera,
-                                        'answerb' => $question->answerb,
-                                        'answerc' => $question->answerc,
-                                        'answerd' => $question->answerd,
-                                        'answere' => $question->answere,
-                                        'optiona' => $question->option_a,
-                                        'optionb' => $question->option_b,
-                                        'optionc' => $question->option_c,
-                                        'optiond' => $question->option_d,
-                                        'optione' => $question->option_e,
-                                        'solution' => $question->solution,
-                                        'passagequestiontype' => $question->passage_question_type,
-                                        'answer_format' => $question->answer_format,
-                                        'has_year' => $question->has_year,
-                                        'year' => $question->year,
-                                        "question_id"=>$question->id,
-                                        'positive_mark' => $qtdetail->positive_marks ?? null,
-                                        'negative_mark' => $qtdetail->negative_marks ?? 0,
-                                    ]);
-                                    if($question->passage_question_type=="multiple_choice"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                 "question_id"=>$detail->id,
-                                                ]);
-                                                } 
-                                                
-                                            }
-                                            if($question->passage_question_type=="true_false"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                "question_id"=>$detail->id,
-                                                ]);
-                                                }
-                                                
-                                            }
-                                            if($question->passage_question_type=="reasoning_subjective"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                "question_id"=>$detail->id,
-                                                ]);
-                                                }
-                                                
-                                            }
-                                }
-                            }
-                            }
-                            
 
+                        $question_ids = TestDetail::where('test_id', $test->id)->pluck('question_id')->toArray();
+                        $questions = Question::whereIn('id', $question_ids)->get();
+                        if (isset($questions) && count($questions) > 0) {
+                            foreach ($questions as $question) {
+                                $qtdetail = $quetestDetails[$question->id] ?? null;
+                                $d = StudentPackageTestQuestion::create([
+                                    'student_id' => $student->id,
+                                    'studentpackage_id' => $studentpackage->id,
+                                    'studentpackagedetail_id' => null,
+                                    'student_package_test_id' => $student_package_test->id,
+
+                                    'question_id' => $question->id,
+
+                                    'positive_mark' => $qtdetail->positive_marks ?? 0,
+                                    'negative_mark' => $qtdetail->negative_marks ?? 0,
+                                ]);
+                            }
                         }
-                if($request->payment_method == 'wallet') {
-                    StudentCart::where('student_id',$student->id)->delete();
+                    }
+
+
+                }
+                if ($request->payment_method == 'wallet') {
+                    StudentCart::where('student_id', $student->id)->delete();
                     // Student Refer Start
-                    if($student->referred_by) {
-                        $referred_by = Student::where('referral_code',$student->referred_by)->first();
-                        if($referred_by) {
-                            if($student->sender_amount_status == 'pending') {
-                                while(true) {
-                                    $transaction_number='ONL-'.random_int(100000, 999999);
-                                    if (!StudentWalletHistory::where('transaction_number',$transaction_number)->exists()) {
+                    if ($student->referred_by) {
+                        $referred_by = Student::where('referral_code', $student->referred_by)->first();
+                        if ($referred_by) {
+                            if ($student->sender_amount_status == 'pending') {
+                                while (true) {
+                                    $transaction_number = 'ONL-' . random_int(100000, 999999);
+                                    if (!StudentWalletHistory::where('transaction_number', $transaction_number)->exists()) {
                                         break;
                                     }
                                 }
@@ -3300,10 +3117,10 @@ public function hextobin($hexString)
                                     'sender_amount_status' => 'success',
                                 ]);
                             }
-                            if($student->receiver_amount_status == 'pending') {
-                                while(true) {
-                                    $transaction_number='ONL-'.random_int(100000, 999999);
-                                    if (!StudentWalletHistory::where('transaction_number',$transaction_number)->exists()) {
+                            if ($student->receiver_amount_status == 'pending') {
+                                while (true) {
+                                    $transaction_number = 'ONL-' . random_int(100000, 999999);
+                                    if (!StudentWalletHistory::where('transaction_number', $transaction_number)->exists()) {
                                         break;
                                     }
                                 }
@@ -3327,35 +3144,36 @@ public function hextobin($hexString)
                         }
                     }
                     // Student Refer End
-                    $mobile_message_template = MobileMessageTemplate::where('id',2)->where('status','active')->first();
-                    if($mobile_message_template) {
-                        
+                    $mobile_message_template = MobileMessageTemplate::where('id', 2)->where('status', 'active')->first();
+                    if ($mobile_message_template) {
+
                     }
-                    $email_template = EmailTemplate::where('id',2)->where('status','active')->first();
-                    if($email_template) {
-    
+                    $email_template = EmailTemplate::where('id', 2)->where('status', 'active')->first();
+                    if ($email_template) {
+
                     }
-                     $user = User::where('id',2)->firstOrFail();
-                     $student = Student::where('id',$student->id)->first();
-                     $studentpackages = Studentpackage::where('id',$studentpackage->id)->first();
-                     $pdf = PDF::loadView('admin.student.print-student-order-invoice', [
-                            'student' => $student,
-                             'order' => $studentpackages,
-                            'type' => $studentpackages->type,
-                            'user' => $user,
-                             'url' => config('app.url'),
-                        ])->setOptions(['defaultFont' => 'sans-serif']);;
-                         Storage::put('invoices/invoices'.strtolower($studentpackages->order_number).'.pdf', $pdf->output());
-                         $pdf_url=url('public/storage').'/invoices/invoices'.strtolower($studentpackages->order_number).'.pdf';
-                         $studentpackages->update([
-                            'invoice_url'=>'/invoices/invoices'.strtolower($studentpackages->order_number).'.pdf'
-                         ]);
-                         
-                         if($coupon && $coupon->number_of_use_remaining > 0) {
-    $coupon->increment('number_used');
-    $coupon->decrement('number_of_use_remaining');
-}
-                         
+                    $user = User::where('id', 2)->firstOrFail();
+                    $student = Student::where('id', $student->id)->first();
+                    $studentpackages = Studentpackage::where('id', $studentpackage->id)->first();
+                    $pdf = PDF::loadView('admin.student.print-student-order-invoice', [
+                        'student' => $student,
+                        'order' => $studentpackages,
+                        'type' => $studentpackages->type,
+                        'user' => $user,
+                        'url' => config('app.url'),
+                    ])->setOptions(['defaultFont' => 'sans-serif']);
+                    ;
+                    Storage::put('invoices/invoices' . strtolower($studentpackages->order_number) . '.pdf', $pdf->output());
+                    $pdf_url = url('public/storage') . '/invoices/invoices' . strtolower($studentpackages->order_number) . '.pdf';
+                    $studentpackages->update([
+                        'invoice_url' => '/invoices/invoices' . strtolower($studentpackages->order_number) . '.pdf'
+                    ]);
+
+                    if ($coupon && $coupon->number_of_use_remaining > 0) {
+                        $coupon->increment('number_used');
+                        $coupon->decrement('number_of_use_remaining');
+                    }
+
                     DB::commit();
                     return response()->json([
                         'success' => true,
@@ -3365,18 +3183,18 @@ public function hextobin($hexString)
                         // 'total_cost_after_discount' => $total_cost_after_discount,
                         // 'order_cost_after_gst' => $order_cost_after_gst,
                         'order_number' => $order_number
-                    ]); 
-                }else {
-                    if($request->online_payment_mode == 'razorpay') {
-                        $api_key = ApiKey::where('id',4)->firstOrFail();
-                        $displayAmount = round($order_cost_after_gst,2) * 100;
+                    ]);
+                } else {
+                    if ($request->online_payment_mode == 'razorpay') {
+                        $api_key = ApiKey::where('id', 4)->firstOrFail();
+                        $displayAmount = round($order_cost_after_gst, 2) * 100;
                         $paymentOption = array(
                             'receipt' => $order_number,
                             'amount' => $displayAmount,
                             'currency' => 'INR',
-                            'notes'=> array('key1'=> 'value3','key2'=> 'value2')
+                            'notes' => array('key1' => 'value3', 'key2' => 'value2')
                         );
-                        $api = new Api($api_key->client_key,$api_key->secret_key);
+                        $api = new Api($api_key->client_key, $api_key->secret_key);
                         $paymentData = $api->order->create($paymentOption);
                         DB::commit();
                         return response()->json([
@@ -3389,22 +3207,22 @@ public function hextobin($hexString)
                             'currency' => 'INR',
                             'name' => 'ExamToaster',
                             'logo' => '',
-                            "prefill"=>[
+                            "prefill" => [
                                 "name" => $student->name,
                                 "email" => $student->email,
                                 "contact" => $student->contact,
                             ],
-                            "theme"=>[
-                                "color"=>"#F37254"
+                            "theme" => [
+                                "color" => "#F37254"
                             ],
-                            "order_id"=>$paymentData['id'],
+                            "order_id" => $paymentData['id'],
                         ]);
-                    } elseif($request->online_payment_mode == 'payumoney') {
-                        $amount = round($order_cost_after_gst,2);
-                        $payu_money_key = ApiKey::where('id',5)->firstOrFail();
+                    } elseif ($request->online_payment_mode == 'payumoney') {
+                        $amount = round($order_cost_after_gst, 2);
+                        $payu_money_key = ApiKey::where('id', 5)->firstOrFail();
                         $payu_txn_id = Str::uuid();
                         $payu_money_pinfo = 'CartPayment';
-                        $payu_money_hash = hash('sha512', $payu_money_key->client_key.'|'.$payu_txn_id.'|'.$amount.'|'.$payu_money_pinfo.'|'.$student->name.'|'.$student->email.'|||||'.$order_number.'||||||'.$payu_money_key->secret_key);
+                        $payu_money_hash = hash('sha512', $payu_money_key->client_key . '|' . $payu_txn_id . '|' . $amount . '|' . $payu_money_pinfo . '|' . $student->name . '|' . $student->email . '|||||' . $order_number . '||||||' . $payu_money_key->secret_key);
                         DB::commit();
                         return response()->json([
                             'success' => true,
@@ -3421,27 +3239,27 @@ public function hextobin($hexString)
                             'udf5' => $order_number,
                             'pinfo' => $payu_money_pinfo,
                         ]);
-                    }elseif($request->online_payment_mode == 'ccavenue'){
-                        $working_key= env('CC_AVENUE_WORKING_KEY');
-                    	$access_code= env('CC_AVENUE_ACCESS_CODE');
-                    	$merchant_data='';
-                    	$amount = round($order_cost_after_gst,2);
-                    	$requestData1 = array(
-                                "tid" => now(),
-                                "merchant_id" => env("CC_AVENUE_MERCHANT_ID"),
-                                "order_id" => $order_number,
-                                "amount" => $amount, 
-                                "currency" => "INR",
-                                "redirect_url" => url('/api/v1/submit-order-online-payment'),
-                                "cancel_url" => url('/api/v1/submit-order-online-payment'),
-                                "language" => "En"
-                            );
-                    	foreach ($requestData1 as $key => $value){
-                    		$merchant_data.=$key.'='.$value.'&';
-                    	}
-                    	$encrypted_data=$this->encrypt($merchant_data,$working_key); // Method for encrypting the data.
-                        $production_url='https://secure.ccavenue.com/transaction/transaction.do?command=initiateTransaction&encRequest='.$encrypted_data.'&access_code='.$access_code;
-                          DB::commit();
+                    } elseif ($request->online_payment_mode == 'ccavenue') {
+                        $working_key = env('CC_AVENUE_WORKING_KEY');
+                        $access_code = env('CC_AVENUE_ACCESS_CODE');
+                        $merchant_data = '';
+                        $amount = round($order_cost_after_gst, 2);
+                        $requestData1 = array(
+                            "tid" => now(),
+                            "merchant_id" => env("CC_AVENUE_MERCHANT_ID"),
+                            "order_id" => $order_number,
+                            "amount" => $amount,
+                            "currency" => "INR",
+                            "redirect_url" => url('/api/v1/submit-order-online-payment'),
+                            "cancel_url" => url('/api/v1/submit-order-online-payment'),
+                            "language" => "En"
+                        );
+                        foreach ($requestData1 as $key => $value) {
+                            $merchant_data .= $key . '=' . $value . '&';
+                        }
+                        $encrypted_data = $this->encrypt($merchant_data, $working_key); // Method for encrypting the data.
+                        $production_url = 'https://secure.ccavenue.com/transaction/transaction.do?command=initiateTransaction&encRequest=' . $encrypted_data . '&access_code=' . $access_code;
+                        DB::commit();
                         return response()->json([
                             'success' => true,
                             'package_id' => $studentpackage->id ?? null,
@@ -3449,67 +3267,67 @@ public function hextobin($hexString)
                             'payment_method' => 'ccavenue',
                             'payment_url' => $production_url
                         ]);
-                        
-                        
-                    }else if($request->online_payment_mode == 'cashfree'){
-                        $api_key = ApiKey::where('id',7)->firstOrFail();
-                        $curl = curl_init();
-                        $amount = (string)round($order_cost_after_gst,2);
-                    $orderdata = [
-                       "order_amount" => $amount, 
-                       "order_currency" => "INR",  
-                       "customer_details" => [
-                             "customer_id" => $student->registration_number, 
-                             "customer_name" => $student->name, 
-                             "customer_email" => $student->email, 
-                             "customer_phone" => $student->contact ?? "7607770184" 
-                          ], 
-                       "order_meta" => [
-                                "return_url" => url('/api/v1/submit-order-online-payment-cashfree?order_id='.$order_number)
-                             ] 
-                    ]; 
-                curl_setopt_array($curl, array(
-                  CURLOPT_URL => 'https://sandbox.cashfree.com/pg/orders',
-                  CURLOPT_RETURNTRANSFER => true,
-                  CURLOPT_ENCODING => '',
-                  CURLOPT_MAXREDIRS => 10,
-                  CURLOPT_TIMEOUT => 0,
-                  CURLOPT_FOLLOWLOCATION => true,
-                  CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-                  CURLOPT_CUSTOMREQUEST => 'POST',
-                  CURLOPT_POSTFIELDS =>json_encode($orderdata),
-                  CURLOPT_HTTPHEADER => array(
-                     'X-Client-Secret: '.$api_key->secret_key,
-                    'X-Client-Id: '.$api_key->client_key,
-                    'x-api-version: 2023-08-01',
-                    'Content-Type: application/json',
-                    'Accept: application/json'
-                  ),
-                ));
-                
-                $response = curl_exec($curl);
-              
 
-                curl_close($curl);
-                $studentpackage->update(['pay_transaction_number'=>(json_decode($response)->order_id) ?? "",'transaction_detail'=>$response,'transaction_number'=>generate_transaction_number('CASF')]);
-                  DB::commit();
-                  $datar = json_decode($response,true);
-                 return response()->json([
+
+                    } else if ($request->online_payment_mode == 'cashfree') {
+                        $api_key = ApiKey::where('id', 7)->firstOrFail();
+                        $curl = curl_init();
+                        $amount = (string) round($order_cost_after_gst, 2);
+                        $orderdata = [
+                            "order_amount" => $amount,
+                            "order_currency" => "INR",
+                            "customer_details" => [
+                                "customer_id" => $student->registration_number,
+                                "customer_name" => $student->name,
+                                "customer_email" => $student->email,
+                                "customer_phone" => $student->contact ?? "7607770184"
+                            ],
+                            "order_meta" => [
+                                "return_url" => url('/api/v1/submit-order-online-payment-cashfree?order_id=' . $order_number)
+                            ]
+                        ];
+                        curl_setopt_array($curl, array(
+                            CURLOPT_URL => 'https://sandbox.cashfree.com/pg/orders',
+                            CURLOPT_RETURNTRANSFER => true,
+                            CURLOPT_ENCODING => '',
+                            CURLOPT_MAXREDIRS => 10,
+                            CURLOPT_TIMEOUT => 0,
+                            CURLOPT_FOLLOWLOCATION => true,
+                            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+                            CURLOPT_CUSTOMREQUEST => 'POST',
+                            CURLOPT_POSTFIELDS => json_encode($orderdata),
+                            CURLOPT_HTTPHEADER => array(
+                                'X-Client-Secret: ' . $api_key->secret_key,
+                                'X-Client-Id: ' . $api_key->client_key,
+                                'x-api-version: 2023-08-01',
+                                'Content-Type: application/json',
+                                'Accept: application/json'
+                            ),
+                        ));
+
+                        $response = curl_exec($curl);
+
+
+                        curl_close($curl);
+                        $studentpackage->update(['pay_transaction_number' => (json_decode($response)->order_id) ?? "", 'transaction_detail' => $response, 'transaction_number' => generate_transaction_number('CASF')]);
+                        DB::commit();
+                        $datar = json_decode($response, true);
+                        return response()->json([
                             'success' => true,
                             'package_id' => $studentpackage->id ?? null,
                             // 'datar' => $datar,
                             // 'order_cost_after_gst' => $order_cost_after_gst,
                             'order_number' => $order_number,
                             'payment_method' => 'cashfree',
-                            'data' => ['payment_session_id'=>$datar['payment_session_id'] ?? "",'order_id'=>$datar['order_id'] ?? ""],
+                            'data' => ['payment_session_id' => $datar['payment_session_id'] ?? "", 'order_id' => $datar['order_id'] ?? ""],
                         ]);
-                
+
                     } else {
                         DB::rollback();
                         return response()->json([
-                            'success'=>false,
+                            'success' => false,
                             'code' => 422,
-                            'errors'=>[
+                            'errors' => [
                                 'online_payment_mode' => [
                                     'Method not available',
                                 ],
@@ -3521,14 +3339,14 @@ public function hextobin($hexString)
                 DB::rollback();
                 return response()->json([
                     'success' => false,
-                    'msgText' =>$ex->getMessage().$ex->getLine(),
+                    'msgText' => $ex->getMessage() . $ex->getLine(),
                 ]);
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
@@ -4436,62 +4254,62 @@ public function hextobin($hexString)
         }
     }
    
-     public function submitOrder(Request $request)
+   public function submitOrder(Request $request)
     {
         $requestData = $request->all();
         $validator = Validator::make($requestData, [
             'coupon_code' => 'nullable',
-            'payment_method'=>'required',
+            'payment_method' => 'required',
             'online_payment_mode' => 'required_if:payment_method,online',
         ]);
-        if($validator->passes()) {
+        if ($validator->passes()) {
             DB::beginTransaction();
             try {
                 $student = Student::findOrFail(Auth::user()->id);
-                $student_carts = StudentCart::where('student_id',$student->id)->get();
-                if(count($student_carts) == 0){
+                $student_carts = StudentCart::where('student_id', $student->id)->get();
+                if (count($student_carts) == 0) {
                     return response()->json([
-                            'success'=>false,
-                            'code' => 422,
-                            'errors'=>'cart is empty please add to cart',
-                            'errortype'=>'cart-error',
-                        ]); 
+                        'success' => false,
+                        'code' => 422,
+                        'errors' => 'cart is empty please add to cart',
+                        'errortype' => 'cart-error',
+                    ]);
                 }
-                $coupon = Coupon::where('coupon_code',$request->coupon_code)
-                ->whereIn('coupon_for', ['test_series','all'])
-                ->where('number_of_use_remaining','>',0)
-                ->where('status','active')
-                ->whereDate('active_from','<=',now())
-                ->whereDate('active_till','>=',now())
-                ->first();
+                $coupon = Coupon::where('coupon_code', $request->coupon_code)
+                    ->whereIn('coupon_for', ['test_series', 'all'])
+                    ->where('number_of_use_remaining', '>', 0)
+                    ->where('status', 'active')
+                    ->whereDate('active_from', '<=', now())
+                    ->whereDate('active_till', '>=', now())
+                    ->first();
                 $coupon_discount = 0;
                 $coupon_code = $coupon->coupon_code ?? Null;
-                if($coupon) {
+                if ($coupon) {
                     $subtotal = 0;
                     if ($coupon->exam_type == 'course_wise') {
-                        $student_package_cost = StudentCart::where('student_id',$student->id)->whereIn('university_id',explode(',',$coupon->university_ids))->get()->SUM('cost_after_discount');
+                        $student_package_cost = StudentCart::where('student_id', $student->id)->whereIn('university_id', explode(',', $coupon->university_ids))->get()->SUM('cost_after_discount');
                         $subtotal = $student_package_cost;
                     } elseif ($coupon->exam_type == 'category_wise') {
-                        $student_package_cost = StudentCart::where('student_id',$student->id)->whereIn('exam_category_id',explode(',',$coupon->exam_category_ids))->get()->SUM('cost_after_discount');
+                        $student_package_cost = StudentCart::where('student_id', $student->id)->whereIn('exam_category_id', explode(',', $coupon->exam_category_ids))->get()->SUM('cost_after_discount');
                         $subtotal = $student_package_cost;
-                    } elseif($coupon->exam_type == 'board_wise') {
-                        $student_package_cost = StudentCart::where('student_id',$student->id)->whereIn('board_id',explode(',',$coupon->board_ids))->get()->SUM('cost_after_discount');
+                    } elseif ($coupon->exam_type == 'board_wise') {
+                        $student_package_cost = StudentCart::where('student_id', $student->id)->whereIn('board_id', explode(',', $coupon->board_ids))->get()->SUM('cost_after_discount');
                         $subtotal = $student_package_cost;
                     } else {
                         return response()->json([
-                            'success'=>false,
+                            'success' => false,
                             'code' => 422,
-                            'errors'=>[
+                            'errors' => [
                                 'coupon_code' => [
                                     'Cannot Apply coupon',
                                 ],
                             ],
                         ]);
                     }
-                    if($subtotal >= $coupon->subtotal_range_begin && $subtotal < $coupon->subtotal_range_end) {
-                        if($coupon->discount_type == 'percentage') {
-                            $discount = $subtotal - ($subtotal*($coupon->discount)/100);
-                            if($coupon->max_discount > $discount) {
+                    if ($subtotal >= $coupon->subtotal_range_begin && $subtotal < $coupon->subtotal_range_end) {
+                        if ($coupon->discount_type == 'percentage') {
+                            $discount = $subtotal - ($subtotal * ($coupon->discount) / 100);
+                            if ($coupon->max_discount > $discount) {
                                 $coupon_discount = $discount;
                             } else {
                                 $coupon_discount = $coupon->max_discount;
@@ -4501,9 +4319,9 @@ public function hextobin($hexString)
                         }
                     } else {
                         return response()->json([
-                            'success'=>false,
+                            'success' => false,
                             'code' => 422,
-                            'errors'=>[
+                            'errors' => [
                                 'coupon_code' => [
                                     'Subtotal Not applicable',
                                 ],
@@ -4518,10 +4336,10 @@ public function hextobin($hexString)
 
                 $total_cart_count = $student_carts->count();
                 $gst_setting = GstSetting::where('is_gst_apply', "yes")->first();
-                $admin = User::where('id',2)->firstOrFail();
-                while(true) {
-                    $order_number='SPN-'.random_int(1000000, 9999999);
-                    if (!Studentpackage::where('order_number',$order_number)->exists()) {
+                $admin = User::where('id', 2)->firstOrFail();
+                while (true) {
+                    $order_number = 'SPN-' . random_int(1000000, 9999999);
+                    if (!Studentpackage::where('order_number', $order_number)->exists()) {
                         break;
                     }
                 }
@@ -4529,26 +4347,26 @@ public function hextobin($hexString)
                     'student_id' => $student->id,
                     'order_number' => $order_number,
                     'total_items' => $total_cart_count,
-                    'order_cost' => round($total_cost,2),
-                    'order_discount' => round($total_discount/$total_cart_count,2),
-                    'order_discount_amount' => round($total_cost - $total_cost_after_discount,2),
-                    'order_cost_after_discount' => round($total_cost_after_discount,2),
+                    'order_cost' => round($total_cost, 2),
+                    'order_discount' => round($total_discount / $total_cart_count, 2),
+                    'order_discount_amount' => round($total_cost - $total_cost_after_discount, 2),
+                    'order_cost_after_discount' => round($total_cost_after_discount, 2),
                     'coupon_code' => $coupon_code,
                     'coupon_discount' => $coupon_discount,
-                    'order_cost_after_coupon_discount' => round($order_cost_after_coupon_discount,2),
+                    'order_cost_after_coupon_discount' => round($order_cost_after_coupon_discount, 2),
                     'extra_discount' => 0,
                     'extra_discount_amount' => 0,
-                    'order_cost_after_extra_discount' => round($order_cost_after_coupon_discount,2),
+                    'order_cost_after_extra_discount' => round($order_cost_after_coupon_discount, 2),
                     'gst_applicable' => 'yes',
                     'payment_method' => $request->payment_method,
                     'remark' => $request->remark,
                 );
-                if($student->state_id == $admin->state_id) {
-                    $cgst_percentage = $gst_setting->cgst  ?? 0;
-                    $sgst_percentage = $gst_setting->sgst  ?? 0;
+                if ($student->state_id == $admin->state_id) {
+                    $cgst_percentage = $gst_setting->cgst ?? 0;
+                    $sgst_percentage = $gst_setting->sgst ?? 0;
                     $total_gst_percentage = $cgst_percentage + $sgst_percentage;
-                    $sgst_amount = $total_cost_after_discount * ($sgst_percentage/100);
-                    $cgst_amount = $total_cost_after_discount * ($cgst_percentage/100);
+                    $sgst_amount = $total_cost_after_discount * ($sgst_percentage / 100);
+                    $cgst_amount = $total_cost_after_discount * ($cgst_percentage / 100);
                     $total_gst_amount = $sgst_amount + $cgst_amount;
                     $order_cost_after_gst = $order_cost_after_coupon_discount + $total_gst_amount;
                     $studentPackageData['gst_type'] = isset($gst_setting) ? 'CGST + SGST' : null;
@@ -4557,29 +4375,29 @@ public function hextobin($hexString)
                     $studentPackageData['sgst_percentage'] = $sgst_percentage;
                     $studentPackageData['total_gst_percentage'] = $total_gst_percentage;
                     $studentPackageData['igst_amount'] = 0;
-                    $studentPackageData['cgst_amount'] = round($cgst_amount,2);
-                    $studentPackageData['sgst_amount'] = round($sgst_amount,2);
+                    $studentPackageData['cgst_amount'] = round($cgst_amount, 2);
+                    $studentPackageData['sgst_amount'] = round($sgst_amount, 2);
                     $studentPackageData['total_gst_amount'] = $total_gst_amount;
-                    $studentPackageData['order_cost_after_gst'] = round($order_cost_after_gst,2);
+                    $studentPackageData['order_cost_after_gst'] = round($order_cost_after_gst, 2);
                 } else {
-                    $igst_percentage = $gst_setting->igst  ?? 0;
-                    $total_gst_percentage = $igst_percentage  ?? 0;
-                    $igst_amount = $total_cost_after_discount * ($igst_percentage/100);
+                    $igst_percentage = $gst_setting->igst ?? 0;
+                    $total_gst_percentage = $igst_percentage ?? 0;
+                    $igst_amount = $total_cost_after_discount * ($igst_percentage / 100);
                     $total_gst_amount = $igst_amount;
                     $order_cost_after_gst = $order_cost_after_coupon_discount + $total_gst_amount;
-                    $studentPackageData['gst_type'] =isset($gst_setting) ? 'IGST' : null;
+                    $studentPackageData['gst_type'] = isset($gst_setting) ? 'IGST' : null;
                     $studentPackageData['igst_percentage'] = $igst_percentage;
                     $studentPackageData['cgst_percentage'] = 0;
                     $studentPackageData['sgst_percentage'] = 0;
                     $studentPackageData['total_gst_percentage'] = $total_gst_percentage;
-                    $studentPackageData['igst_amount'] = round($igst_amount,2);
+                    $studentPackageData['igst_amount'] = round($igst_amount, 2);
                     $studentPackageData['cgst_amount'] = 0;
                     $studentPackageData['sgst_amount'] = 0;
                     $studentPackageData['total_gst_amount'] = $total_gst_amount;
-                    $studentPackageData['order_cost_after_gst'] = round($order_cost_after_gst,2);
+                    $studentPackageData['order_cost_after_gst'] = round($order_cost_after_gst, 2);
                 }
 
-                if($request->payment_method == 'online') {
+                if ($request->payment_method == 'online') {
                     $studentPackageData['payment_status'] = 'failed';
                     $studentPackageData['order_status'] = 'pending';
                     $studentPackageData['payment_approved'] = 'no';
@@ -4587,11 +4405,11 @@ public function hextobin($hexString)
                     $studentPackageData['transaction_detail'] = Null;
                     $studentPackageData['order_activation_date'] = Null;
                     $studentPackageData['order_payment_date'] = Null;
-                } elseif($request->payment_method == 'wallet') {
-                    if($student->wallet_amount >= $order_cost_after_gst) {
-                        while(true) {
-                            $transaction_number='ONL-'.random_int(100000, 999999);
-                            if (!StudentWalletHistory::where('transaction_number',$transaction_number)->exists()) {
+                } elseif ($request->payment_method == 'wallet') {
+                    if ($student->wallet_amount >= $order_cost_after_gst) {
+                        while (true) {
+                            $transaction_number = 'ONL-' . random_int(100000, 999999);
+                            if (!StudentWalletHistory::where('transaction_number', $transaction_number)->exists()) {
                                 break;
                             }
                         }
@@ -4623,9 +4441,9 @@ public function hextobin($hexString)
                     } else {
                         DB::rollback();
                         return response()->json([
-                            'success'=>false,
+                            'success' => false,
                             'code' => 422,
-                            'errors'=>[
+                            'errors' => [
                                 'payment_method' => [
                                     'Not Enough Balance in wallet',
                                 ],
@@ -4640,9 +4458,9 @@ public function hextobin($hexString)
                     ]);
                 }
                 $studentpackage = Studentpackage::create($studentPackageData);
-                if(isset($student_carts) && count($student_carts) > 0) {
-                    foreach($student_carts as $student_cart) {
-                        if($student_cart->type == 'package') {
+                if (isset($student_carts) && count($student_carts) > 0) {
+                    foreach ($student_carts as $student_cart) {
+                        if ($student_cart->type == 'package') {
                             $testpackage = Testpackage::findOrFail($student_cart->testpackage_id);
                             $studentPackageDetailData = array(
                                 'student_id' => $student->id,
@@ -4669,7 +4487,7 @@ public function hextobin($hexString)
                                 'package_validity' => $testpackage->validity,
                                 'data_details' => $testpackage->data_details,
                             );
-                            if($request->payment_method == 'online') {
+                            if ($request->payment_method == 'online') {
                                 $studentPackageDetailData['package_activation_date'] = Null;
                                 $studentPackageDetailData['package_expiry_date'] = Null;
                                 $studentPackageDetailData['package_status'] = 'pending';
@@ -4679,32 +4497,30 @@ public function hextobin($hexString)
                                 $studentPackageDetailData['package_status'] = 'active';
                             }
                             $studentpackagedetail = Studentpackagedetail::create($studentPackageDetailData);
-                            if(isset($testpackage->testpackagedetails) && count($testpackage->testpackagedetails) > 0){
-                                foreach($testpackage->testpackagedetails as $testpackagedetail) {
+                            if (isset($testpackage->testpackagedetails) && count($testpackage->testpackagedetails) > 0) {
+                                foreach ($testpackage->testpackagedetails as $testpackagedetail) {
                                     $test = Test::findOrFail($testpackagedetail->test_id);
-                                    
-                                    
+
+
                                     $attempt = StudentTestAttempt::firstOrNew([
-                                        'test_id'       => $test->id,
-                                         'package_id' => $studentpackage->id,
-                                        'student_id'    => $student->id,
+                                        'test_id' => $test->id,
+                                        'package_id' => $studentpackage->id,
+                                        'student_id' => $student->id,
                                         'purchase_type' => $student_cart->type,
                                     ]);
-                                    
-                                    if (! $attempt->exists) {
-                                        $attempt->attempted_number = 0; 
+
+                                    if (!$attempt->exists) {
+                                        $attempt->attempted_number = 0;
                                     }
-                                    
+
                                     $attempt->re_attempt_allowed =
-                                       $test->number_of_re_attempt_allowed > 0 ? 'yes' : 'no';
-                                    
+                                        $test->number_of_re_attempt_allowed > 0 ? 'yes' : 'no';
+
                                     $attempt->re_attempt_number =
                                         $test->number_of_re_attempt_allowed;
-                                    
+
                                     $attempt->save();
-                                    
-                                    
-                                    
+
                                     $studentPackageDetailTestsData = array(
                                         'student_id' => $student->id,
                                         'studentpackage_id' => $studentpackage->id,
@@ -4762,7 +4578,7 @@ public function hextobin($hexString)
                                         'positive_marks_per_question_digit_numeric' => $test->positive_marks_per_question_digit_numeric,
                                         'negative_marks_per_question_digit_numeric' => $test->negative_marks_per_question_digit_numeric,
                                         'question_type_passage' => $test->total_questions_passage ? "yes" : "no",
-                                        'number_of_questions_passage' => $test->total_questions_passage	,
+                                        'number_of_questions_passage' => $test->total_questions_passage,
                                         'positive_marks_per_question_passage' => $test->positive_marks_per_question_reasoning,
                                         'negative_marks_per_question_passage' => $test->negative_marks_per_question_reasoning,
                                         'question_type_reasoning' => $test->total_questions_reasoning ? "yes" : "no",
@@ -4785,7 +4601,7 @@ public function hextobin($hexString)
                                         'section_details' => $test->section_details,
                                         'has_section' => $test->has_section,
                                     );
-                                    if($request->payment_method == 'online') {
+                                    if ($request->payment_method == 'online') {
                                         $studentPackageDetailTestsData['test_activation_date'] = Null;
                                         $studentPackageDetailTestsData['test_expiry_date'] = Null;
                                         $studentPackageDetailTestsData['test_status'] = 'pending';
@@ -4796,122 +4612,34 @@ public function hextobin($hexString)
                                     }
                                     $student_package_test = StudentPackageTest::create($studentPackageDetailTestsData);
                                     $quetestDetails = TestDetail::where('test_id', $test->id)
-            ->get()
-            ->keyBy('question_id'); // map by question_id
-                                    
-                                    $question_ids = TestDetail::where('test_id',$test->id)->pluck('question_id')->toArray();
-                                    $questions = Question::whereIn('id',$question_ids)->get();
-                                    
-                                    if(isset($questions) && count($questions)>0) {
-                                        foreach($questions as $question) {
+                                        ->get()
+                                        ->keyBy('question_id'); // map by question_id
+
+                                    $question_ids = TestDetail::where('test_id', $test->id)->pluck('question_id')->toArray();
+                                    $questions = Question::whereIn('id', $question_ids)->get();
+
+                                    if (isset($questions) && count($questions) > 0) {
+                                        foreach ($questions as $question) {
                                             $qtdetail = $quetestDetails[$question->id] ?? null;
-                                          $d =  StudentPackageTestQuestion::create([
+                                            $d = StudentPackageTestQuestion::create([
                                                 'student_id' => $student->id,
                                                 'studentpackage_id' => $studentpackage->id,
                                                 'studentpackagedetail_id' => $studentpackagedetail->id,
                                                 'student_package_test_id' => $student_package_test->id,
-                                                'exam_type' => $question->exam_type,
-                                                'competitive_commission_id' => $question->competitive_commission_id,
-                                                'exam_category_id' => $question->exam_category_id,
-                                                'competitive_topic_id' => $question->competitive_topic_id,
-                                                'board_id' => $question->board_id,
-                                                'grade_id' => $question->grade_id,
-                                                'university_id' => $question->university_id,
-                                                'course_id' => $question->course_id,
-                                                'semester_id' => $question->semester_id,
-                                                'subject_id' => $question->subject_id,
-                                                'topic_id' => $question->topic_id,
-                                                'test_level_id' => $question->test_level_id,
-                                                'haveinstruction' => $question->has_instruction ?? "no",
-                                                'haveoptione' => $question->has_option_e ?? "no",
-                                                'havesolution' => $question->has_solution ?? "no",
-                                                'havepassage' => $question->havepassage,
-                                                'questiontype' => $question->question_type,
-                                                'questionlanguage' => $question->questionlanguage,
-                                                'instruction' => $question->instruction,
-                                                'question' => $question->question,
-                                                'passagecode' => $question->passagecode,
-                                                'column1option' => $question->column1option,
-                                                'column2option' => $question->column2option,
-                                                
-                                                'answer' => $question->answer,
-                                                'answera' => $question->answera,
-                                                'answerb' => $question->answerb,
-                                                'answerc' => $question->answerc,
-                                                'answerd' => $question->answerd,
-                                                'answere' => $question->answere,
-                                                'optiona' => $question->option_a,
-                                                'optionb' => $question->option_b,
-                                                'optionc' => $question->option_c,
-                                                'optiond' => $question->option_d,
-                                                'optione' => $question->option_e,
-                                                'solution' => $question->solution,
-                                                'passagequestiontype' => $question->passage_question_type,
-                                                'answer_format' => $question->answer_format,
-                                                'has_year' => $question->has_year,
-                                                'year' => $question->year,
-                                                'positive_mark' => $question->negative_mark,
-                                                'negative_mark' => $question->negative_mark,
+
                                                 'question_id' => $question->id,
-                                                 'positive_mark' => $qtdetail->positive_marks ?? null,
-                        'negative_mark' => $qtdetail->negative_marks ?? 0,
+
+                                                'positive_mark' => $qtdetail->positive_marks ?? 0,
+                                                'negative_mark' => $qtdetail->negative_marks ?? 0,
                                             ]);
-                                            if($question->passage_question_type=="multiple_choice"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                "question_id"=>$detail->id,
-                                                ]);
-                                                }
-                                                
-                                            }
-                                            if($question->passage_question_type=="true_false"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                 "question_id"=>$detail->id,
-                                                ]);
-                                                }
-                                                
-                                            }
-                                            if($question->passage_question_type=="reasoning_subjective"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                 "question_id"=>$detail->id,
-                                                ]);
-                                                }
-                                                
-                                            }
                                         }
                                     }
                                 }
                             }
-                        } elseif($student_cart->type == 'series') {
+                        } elseif ($student_cart->type == 'series') {
                             $series = TestSeries::where('id', $student_cart->test_series_id)
-    ->where('is_current_version', 1)
-    ->firstOrFail();
+                                ->where('is_current_version', 1)
+                                ->firstOrFail();
                             $studentPackageDetailData = array(
                                 'student_id' => $student->id,
                                 'studentpackage_id' => $studentpackage->id,
@@ -4940,7 +4668,7 @@ public function hextobin($hexString)
                                 'package_validity' => $series->validity,
                                 'data_details' => $series->data_details,
                             );
-                            if($request->payment_method == 'online') {
+                            if ($request->payment_method == 'online') {
                                 $studentPackageDetailData['package_activation_date'] = Null;
                                 $studentPackageDetailData['package_expiry_date'] = Null;
                                 $studentPackageDetailData['package_status'] = 'pending';
@@ -4950,31 +4678,31 @@ public function hextobin($hexString)
                                 $studentPackageDetailData['package_status'] = 'active';
                             }
                             $studentpackagedetail = Studentpackagedetail::create($studentPackageDetailData);
-                            if(isset($series->test_series_details) && count($series->test_series_details) > 0) {
-                                foreach($series->test_series_details as $test_series_detail) {
+                            if (isset($series->test_series_details) && count($series->test_series_details) > 0) {
+                                foreach ($series->test_series_details as $test_series_detail) {
                                     $test = Test::findOrFail($test_series_detail->test_id);
-                                    
+
                                     $attempt = StudentTestAttempt::firstOrNew([
-                                        'test_id'       => $test->id,
+                                        'test_id' => $test->id,
                                         'package_id' => $studentpackage->id,
-                                        'student_id'    => $student->id,
+                                        'student_id' => $student->id,
                                         'purchase_type' => $student_cart->type,
                                     ]);
-                                    
-                                    if (! $attempt->exists) {
-                                        $attempt->attempted_number = 0; 
+
+                                    if (!$attempt->exists) {
+                                        $attempt->attempted_number = 0;
                                     }
-                                    
+
                                     $attempt->re_attempt_allowed =
-                                       $series->number_of_attempt_allowed > 0 ? 'yes' : 'no';
-                                    
+                                        $series->number_of_attempt_allowed > 0 ? 'yes' : 'no';
+
                                     $attempt->re_attempt_number =
                                         $series->number_of_attempt_allowed;
-                                    
+
                                     $attempt->save();
-                                    
-                                    
-                                    
+
+
+
                                     $studentPackageDetailTestsData = array(
                                         'student_id' => $student->id,
                                         'studentpackage_id' => $studentpackage->id,
@@ -5014,13 +4742,13 @@ public function hextobin($hexString)
                                         'pdf' => $test->generate_pdf,
                                         'security_mode' => $test->securitymode,
                                         'question_shuffling' => $test->questionshuffling,
-                                        're_attempt_allowed' => $series->number_of_attempt_allowed > 0  ? "yes" : "no",
+                                        're_attempt_allowed' => $series->number_of_attempt_allowed > 0 ? "yes" : "no",
                                         're_attempt_number' => $series->number_of_attempt_allowed ?? 0,
-                                        
+
                                         'calculator_allowed' => $test->calculatorallowed,
                                         'equation_from_browser' => $test->equationfrombrowser,
                                         'has_negative_marks' => $test->has_negative_marks,
-                                         'question_type_mcq' => $test->total_questions_mcq ? "yes" : "no",
+                                        'question_type_mcq' => $test->total_questions_mcq ? "yes" : "no",
                                         'number_of_questions_mcq' => $test->total_questions_mcq,
                                         'positive_marks_per_question_mcq' => $test->positive_marks_per_question_mcq,
                                         'negative_marks_per_question_mcq' => $test->negative_marks_per_question_mcq,
@@ -5056,7 +4784,7 @@ public function hextobin($hexString)
                                         'section_details' => $test->section_details,
                                         'has_section' => $test->has_section,
                                     );
-                                    if($request->payment_method == 'online') {
+                                    if ($request->payment_method == 'online') {
                                         $studentPackageDetailTestsData['test_activation_date'] = Null;
                                         $studentPackageDetailTestsData['test_expiry_date'] = Null;
                                         $studentPackageDetailTestsData['test_status'] = 'pending';
@@ -5066,163 +4794,75 @@ public function hextobin($hexString)
                                         $studentPackageDetailTestsData['test_status'] = 'active';
                                     }
                                     $student_package_test = StudentPackageTest::create($studentPackageDetailTestsData);
-                                    
+
                                     $quetestDetails = TestDetail::where('test_id', $test->id)
-            ->get()
-            ->keyBy('question_id'); // map by question_id
-                                    $question_ids = TestDetail::where('test_id',$test->id)->pluck('question_id')->toArray();
-                                    
-                                    $questions = Question::whereIn('id',$question_ids)->get();
-                                    
-                                    
-                                    if(isset($questions) && count($questions)>0) {
-                                        foreach($questions as $question) {
+                                        ->get()
+                                        ->keyBy('question_id'); // map by question_id
+                                    $question_ids = TestDetail::where('test_id', $test->id)->pluck('question_id')->toArray();
+
+                                    $questions = Question::whereIn('id', $question_ids)->get();
+
+
+                                    if (isset($questions) && count($questions) > 0) {
+                                        foreach ($questions as $question) {
                                             $qtdetail = $quetestDetails[$question->id] ?? null;
-                                          $d =  StudentPackageTestQuestion::create([
+                                            $d = StudentPackageTestQuestion::create([
                                                 'student_id' => $student->id,
                                                 'studentpackage_id' => $studentpackage->id,
                                                 'studentpackagedetail_id' => $studentpackagedetail->id,
                                                 'student_package_test_id' => $student_package_test->id,
-                                                'exam_type' => $question->exam_type,
-                                                'competitive_commission_id' => $question->competitive_commission_id,
-                                                'exam_category_id' => $question->exam_category_id,
-                                                'competitive_topic_id' => $question->competitive_topic_id,
-                                                'board_id' => $question->board_id,
-                                                'grade_id' => $question->grade_id,
-                                                'university_id' => $question->university_id,
-                                                'course_id' => $question->course_id,
-                                                'semester_id' => $question->semester_id,
-                                                'subject_id' => $question->subject_id,
-                                                'topic_id' => $question->topic_id,
-                                                'test_level_id' => $question->test_level_id,
-                                                'haveinstruction' => $question->has_instruction,
-                                                'haveoptione' => $question->has_option_e,
-                                                'havesolution' => $question->has_solution,
-                                                'havepassage' => $question->havepassage ?? "no",
-                                                'questiontype' => $question->question_type,
-                                                'questionlanguage' => $question->language,
-                                                'instruction' => $question->instruction,
-                                                'question' => $question->question,
-                                                'passagecode' => $question->passagecode,
-                                                'column1option' => $question->column1option,
-                                                'column2option' => $question->column2option,
-                                                'answer' => $question->answer,
-                                                'answera' => $question->answera,
-                                                'answerb' => $question->answerb,
-                                                'answerc' => $question->answerc,
-                                                'answerd' => $question->answerd,
-                                                'answere' => $question->answere,
-                                                'optiona' => $question->option_a,
-                                                'optionb' => $question->option_b,
-                                                'optionc' => $question->option_c,
-                                                'optiond' => $question->option_d,
-                                                'optione' => $question->option_e,
-                                                'solution' => $question->solution,
-                                                'passagequestiontype' => $question->passage_question_type,
-                                                'answer_format' => $question->answer_format,
-                                                'has_year' => $question->has_year,
-                                                'year' => $question->year,
-                                                 "question_id"=>$question->id,
-                                                  'positive_mark' => $qtdetail->positive_marks ?? null,
-                        'negative_mark' => $qtdetail->negative_marks ?? 0,
+
+                                                "question_id" => $question->id,
+                                                'positive_mark' => $qtdetail->positive_marks ?? null,
+                                                'negative_mark' => $qtdetail->negative_marks ?? 0,
                                             ]);
-                                            if($question->passage_question_type=="multiple_choice"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                 "question_id"=>$detail->id,
-                                                ]);
-                                                }
-                                                
-                                            }
-                                            if($question->passage_question_type=="true_false"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                "question_id"=>$detail->id,
-                                                ]);
-                                                }
-                                                
-                                            }
-                                            if($question->passage_question_type=="reasoning_subjective"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                "question_id"=>$detail->id,
-                                                ]);
-                                                }
-                                                
-                                            }
-                                            
+
                                         }
                                     }
                                 }
                             }
-                        } elseif($student_cart->type == 'single_paper') {
+                        } elseif ($student_cart->type == 'single_paper') {
                             $test = Test::findOrFail($student_cart->test_id);
-                            
+
                             $freeAttemptExists = StudentTestAttempt::where('student_id', $student->id)
-                            ->where('test_id', $test->id)
-                            ->where('purchase_type', 'free_test')
-                            ->where('is_free_limit_use', 1)
-                            ->exists();
-                            
-                           if($freeAttemptExists && $test->testmode == "free") {
+                                ->where('test_id', $test->id)
+                                ->where('purchase_type', 'free_test')
+                                ->where('is_free_limit_use', 1)
+                                ->exists();
+
+                            if ($freeAttemptExists && $test->testmode == "free") {
                                 $cost = $test->cost_after_free_limit;
                                 $discount = $test->cost_discount_after_free_limit;
                                 $cost_after_discount = $test->cost_after_free_limit_discount;
                                 $testmode = "paid";
-                            }
-                            else
-                            {
+                            } else {
                                 $cost = $test->cost;
                                 $discount = $test->discount;
                                 $cost_after_discount = $test->cost_after_discount;
                                 $testmode = $test->testmode;
                             }
-                            
+
                             $attempt = StudentTestAttempt::firstOrNew([
-                                        'test_id'       => $test->id,
-                                         'package_id' => $studentpackage->id,
-                                        'student_id'    => $student->id,
-                                        'purchase_type' => $student_cart->type,
-                                    ]);
-                                    
-                                    if (! $attempt->exists) {
-                                        $attempt->attempted_number = 0;
-                                    }
-                                    
-                                    $attempt->re_attempt_allowed =
-                                       $test->number_of_re_attempt_allowed > 0 ? 'yes' : 'no';
-                                    
-                                    $attempt->re_attempt_number =
-                                        $test->number_of_re_attempt_allowed;
-                                    
-                                    $attempt->save();
-                            
-                            
-                            
+                                'test_id' => $test->id,
+                                'package_id' => $studentpackage->id,
+                                'student_id' => $student->id,
+                                'purchase_type' => $student_cart->type,
+                            ]);
+
+                            if (!$attempt->exists) {
+                                $attempt->attempted_number = 0;
+                            }
+
+                            $attempt->re_attempt_allowed =
+                                $test->number_of_re_attempt_allowed > 0 ? 'yes' : 'no';
+
+                            $attempt->re_attempt_number =
+                                $test->number_of_re_attempt_allowed;
+
+                            $attempt->save();
+
+
+
                             $studentPackageDetailTestsData = array(
                                 'student_id' => $student->id,
                                 'studentpackage_id' => $studentpackage->id,
@@ -5298,12 +4938,12 @@ public function hextobin($hexString)
                                 'purchasing_type' => 'single_paper',
                                 'is_previous' => Null,
                                 'test_validity' => 30,
-                                'image' => $test->image, 
+                                'image' => $test->image,
                                 'video' => $test->video,
                                 'section_details' => $test->section_details,
                                 'has_section' => $test->has_section,
                             );
-                            if($request->payment_method == 'online') {
+                            if ($request->payment_method == 'online') {
                                 $studentPackageDetailTestsData['test_activation_date'] = Null;
                                 $studentPackageDetailTestsData['test_expiry_date'] = Null;
                                 $studentPackageDetailTestsData['test_status'] = 'pending';
@@ -5314,157 +4954,69 @@ public function hextobin($hexString)
                             }
                             $student_package_test = StudentPackageTest::create($studentPackageDetailTestsData);
                             $quetestDetails = TestDetail::where('test_id', $test->id)
-            ->get()
-            ->keyBy('question_id'); // map by question_id
-                            $question_ids = TestDetail::where('test_id',$test->id)->pluck('question_id')->toArray();
-                            
-                            $questions = Question::whereIn('id',$question_ids)->get();
-                            if(isset($questions) && count($questions)>0) {
-                                foreach($questions as $question) {
+                                ->get()
+                                ->keyBy('question_id'); // map by question_id
+                            $question_ids = TestDetail::where('test_id', $test->id)->pluck('question_id')->toArray();
+
+                            $questions = Question::whereIn('id', $question_ids)->get();
+                            if (isset($questions) && count($questions) > 0) {
+                                foreach ($questions as $question) {
                                     $qtdetail = $quetestDetails[$question->id] ?? null;
-                                  $d =  StudentPackageTestQuestion::create([
+                                    $d = StudentPackageTestQuestion::create([
                                         'student_id' => $student->id,
                                         'studentpackage_id' => $studentpackage->id,
                                         'studentpackagedetail_id' => Null,
                                         'student_package_test_id' => $student_package_test->id,
-                                        'exam_type' => $question->exam_type,
-                                        'competitive_commission_id' => $question->competitive_commission_id,
-                                        'exam_category_id' => $question->exam_category_id,
-                                        'competitive_topic_id' => $question->competitive_topic_id,
-                                        'board_id' => $question->board_id,
-                                        'grade_id' => $question->grade_id,
-                                        'university_id' => $question->university_id,
-                                        'course_id' => $question->course_id,
-                                        'semester_id' => $question->semester_id,
-                                        'subject_id' => $question->subject_id,
-                                        'topic_id' => $question->topic_id,
-                                        'test_level_id' => $question->test_level_id,
-                                        'haveinstruction' => $question->haveinstruction ? "yes":"no",
-                                        'haveoptione' => $question->haveoptione ? "yes":"no", 
-                                        'havesolution' => $question->havesolution ? "yes":"no",
-                                        'havepassage' => $question->havepassage ? "yes":"no",
-                                        'questiontype' => $question->question_type ?? "NULL",
-                                        'questionlanguage' => $question->questionlanguage =="hindi" ? "hindi" :"english",
-                                        'instruction' => $question->instruction,
-                                        'question' => $question->question,
-                                        'passagecode' => $question->passagecode,
-                                        'column1option' => $question->column1option,
-                                        'column2option' => $question->column2option,
-                                        'answer' => $question->answer,
-                                        'answera' => $question->answera,
-                                        'answerb' => $question->answerb,
-                                        'answerc' => $question->answerc,
-                                        'answerd' => $question->answerd,
-                                        'answere' => $question->answere,
-                                        'optiona' => $question->option_a,
-                                        'optionb' => $question->option_b,
-                                        'optionc' => $question->option_c,
-                                        'optiond' => $question->option_d,
-                                        'optione' => $question->option_e,
-                                        'solution' => $question->solution,
-                                        'passagequestiontype' => $question->passage_question_type,
-                                        'answer_format' => $question->answer_format,
-                                        'has_year' => $question->has_year,
-                                        'year' => $question->year,
-                                        "question_id"=>$question->id,
-                                         'positive_mark' => $qtdetail->positive_marks ?? null,
-                        'negative_mark' => $qtdetail->negative_marks ?? 0,
+
+                                        "question_id" => $question->id,
+                                        'positive_mark' => $qtdetail->positive_marks ?? null,
+                                        'negative_mark' => $qtdetail->negative_marks ?? 0,
                                     ]);
-                                    if($question->passage_question_type=="multiple_choice"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                 "question_id"=>$detail->id,
-                                                ]);
-                                                } 
-                                                
-                                            }
-                                            if($question->passage_question_type=="true_false"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                "question_id"=>$detail->id,
-                                                ]);
-                                                }
-                                                
-                                            }
-                                            if($question->passage_question_type=="reasoning_subjective"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                "question_id"=>$detail->id,
-                                                ]);
-                                                }
-                                                
-                                            }
                                 }
                             }
 
-                        } elseif($student_cart->type == 'prev_single_paper') {
+                        } elseif ($student_cart->type == 'prev_single_paper') {
                             $test = Test::findOrFail($student_cart->test_id);
-                            
+
                             $freeAttemptExists = StudentTestAttempt::where('student_id', $student->id)
                                 ->where('test_id', $test->id)
                                 ->where('purchase_type', 'free_test')
                                 ->where('is_free_limit_use', 1)
                                 ->exists();
-                                
-                            if($freeAttemptExists && $test->testmode == "free") {
+
+                            if ($freeAttemptExists && $test->testmode == "free") {
                                 $cost = $test->cost_after_free_limit;
                                 $discount = $test->cost_discount_after_free_limit;
                                 $cost_after_discount = $test->cost_after_free_limit_discount;
                                 $testmode = "paid";
-                            }
-                            else
-                            {
+                            } else {
                                 $cost = $test->cost;
                                 $discount = $test->discount;
                                 $cost_after_discount = $test->cost_after_discount;
                                 $testmode = $test->testmode;
                             }
-                            
-                             $attempt = StudentTestAttempt::firstOrNew([
-                                        'test_id'       => $test->id,
-                                        'student_id'    => $student->id,
-                                         'package_id' => $studentpackage->id,
-                                        'purchase_type' => $student_cart->type,
-                                    ]);
-                                    
-                                    if (! $attempt->exists) {
-                                        $attempt->attempted_number = 0;
-                                    }
-                                    
-                                    $attempt->re_attempt_allowed =
-                                       $test->number_of_re_attempt_allowed > 0 ? 'yes' : 'no';
-                                    
-                                    $attempt->re_attempt_number =
-                                        $test->number_of_re_attempt_allowed;
-                                    
-                                    $attempt->save();
-                            
-                           
-                            
+
+                            $attempt = StudentTestAttempt::firstOrNew([
+                                'test_id' => $test->id,
+                                'student_id' => $student->id,
+                                'package_id' => $studentpackage->id,
+                                'purchase_type' => $student_cart->type,
+                            ]);
+
+                            if (!$attempt->exists) {
+                                $attempt->attempted_number = 0;
+                            }
+
+                            $attempt->re_attempt_allowed =
+                                $test->number_of_re_attempt_allowed > 0 ? 'yes' : 'no';
+
+                            $attempt->re_attempt_number =
+                                $test->number_of_re_attempt_allowed;
+
+                            $attempt->save();
+
+
+
                             $studentPackageDetailTestsData = array(
                                 'student_id' => $student->id,
                                 'studentpackage_id' => $studentpackage->id,
@@ -5546,7 +5098,7 @@ public function hextobin($hexString)
                                 'section_details' => $test->section_details,
                                 'has_section' => $test->has_section,
                             );
-                            if($request->payment_method == 'online') {
+                            if ($request->payment_method == 'online') {
                                 $studentPackageDetailTestsData['test_activation_date'] = Null;
                                 $studentPackageDetailTestsData['test_expiry_date'] = Null;
                                 $studentPackageDetailTestsData['test_status'] = 'pending';
@@ -5557,155 +5109,67 @@ public function hextobin($hexString)
                             }
                             $student_package_test = StudentPackageTest::create($studentPackageDetailTestsData);
                             $quetestDetails = TestDetail::where('test_id', $test->id)
-            ->get()
-            ->keyBy('question_id'); // map by question_id
-                            $question_ids = TestDetail::where('test_id',$test->id)->pluck('question_id')->toArray();
-                            
-                            $questions = Question::whereIn('id',$question_ids)->get();
-                            
-                            if(isset($questions) && count($questions)>0) {
-                                foreach($questions as $question) {
+                                ->get()
+                                ->keyBy('question_id'); // map by question_id
+                            $question_ids = TestDetail::where('test_id', $test->id)->pluck('question_id')->toArray();
+
+                            $questions = Question::whereIn('id', $question_ids)->get();
+
+                            if (isset($questions) && count($questions) > 0) {
+                                foreach ($questions as $question) {
                                     $qtdetail = $quetestDetails[$question->id] ?? null;
-                                  $d =  StudentPackageTestQuestion::create([
+                                    $d = StudentPackageTestQuestion::create([
                                         'student_id' => $student->id,
                                         'studentpackage_id' => $studentpackage->id,
                                         'studentpackagedetail_id' => Null,
                                         'student_package_test_id' => $student_package_test->id,
-                                        'exam_type' => $question->exam_type,
-                                        'competitive_commission_id' => $question->competitive_commission_id,
-                                        'exam_category_id' => $question->exam_category_id,
-                                        'competitive_topic_id' => $question->competitive_topic_id,
-                                        'board_id' => $question->board_id,
-                                        'grade_id' => $question->grade_id,
-                                        'university_id' => $question->university_id,
-                                        'course_id' => $question->course_id,
-                                        'semester_id' => $question->semester_id,
-                                        'subject_id' => $question->subject_id,
-                                        'topic_id' => $question->topic_id,
-                                        'test_level_id' => $question->test_level_id,
-                                        'haveinstruction' => $question->haveinstruction,
-                                        'haveoptione' => $question->haveoptione,
-                                        'havesolution' => $question->havesolution,
-                                        'havepassage' => $question->havepassage,
-                                        'questiontype' => $question->question_type,
-                                        'questionlanguage' => $question->questionlanguage,
-                                        'instruction' => $question->instruction,
-                                        'question' => $question->question,
-                                        'passagecode' => $question->passagecode,
-                                        'column1option' => $question->column1option,
-                                        'column2option' => $question->column2option,
-                                        'answer' => $question->answer,
-                                        'answera' => $question->answera,
-                                        'answerb' => $question->answerb,
-                                        'answerc' => $question->answerc,
-                                        'answerd' => $question->answerd,
-                                        'answere' => $question->answere,
-                                        'optiona' => $question->option_a,
-                                        'optionb' => $question->option_b,
-                                        'optionc' => $question->option_c,
-                                        'optiond' => $question->option_d,
-                                        'optione' => $question->option_e,
-                                        'solution' => $question->solution,
-                                        'passagequestiontype' => $question->passage_question_type,
-                                        'answer_format' => $question->answer_format,
-                                        'has_year' => $question->has_year,
-                                        'year' => $question->year,
-                                        "question_id"=>$question->id,
-                                         'positive_mark' => $qtdetail->positive_marks ?? null,
-                        'negative_mark' => $qtdetail->negative_marks ?? 0,
+
+                                        "question_id" => $question->id,
+                                        'positive_mark' => $qtdetail->positive_marks ?? null,
+                                        'negative_mark' => $qtdetail->negative_marks ?? 0,
                                     ]);
-                                    if($question->passage_question_type=="multiple_choice"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                "question_id"=>$detail->id,
-                                                ]);
-                                                }
-                                                
-                                            }
-                                            if($question->passage_question_type=="true_false"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                "question_id"=>$detail->id,
-                                                ]);
-                                                }
-                                                
-                                            }
-                                            if($question->passage_question_type=="reasoning_subjective"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                "question_id"=>$detail->id,
-                                                ]);
-                                                }
-                                                
-                                            }
                                 }
                             }
-                        } elseif($student_cart->type == 'prev_single_paper_pdf') {
+                        } elseif ($student_cart->type == 'prev_single_paper_pdf') {
                             $test = Test::findOrFail($student_cart->test_id);
                             $freeAttemptExists = StudentTestAttempt::where('student_id', $student->id)
                                 ->where('test_id', $test->id)
                                 ->where('purchase_type', 'free_test')
                                 ->where('is_free_limit_use', 1)
                                 ->exists();
-                            
-                            if($freeAttemptExists && $test->testmode == "free") {
+
+                            if ($freeAttemptExists && $test->testmode == "free") {
                                 $cost = $test->cost_after_free_limit;
                                 $discount = $test->cost_discount_after_free_limit;
                                 $cost_after_discount = $test->cost_after_free_limit_discount;
                                 $testmode = "paid";
-                            }
-                            else
-                            {
+                            } else {
                                 $cost = $test->cost;
                                 $discount = $test->discount;
                                 $cost_after_discount = $test->cost_after_discount;
                                 $testmode = $test->testmode;
                             }
-                        
-                             $attempt = StudentTestAttempt::firstOrNew([
-                                        'test_id'       => $test->id,
-                                        'student_id'    => $student->id,
-                                         'package_id' => $studentpackage->id,
-                                        'purchase_type' => $student_cart->type,
-                                    ]);
-                                    
-                                    if (! $attempt->exists) {
-                                        $attempt->attempted_number = 0;
-                                    }
-                                    
-                                    $attempt->re_attempt_allowed =
-                                       $test->number_of_re_attempt_allowed > 0 ? 'yes' : 'no';
-                                    
-                                    $attempt->re_attempt_number =
-                                        $test->number_of_re_attempt_allowed;
-                                    
-                                    $attempt->save();
-                            
-                            
+
+                            $attempt = StudentTestAttempt::firstOrNew([
+                                'test_id' => $test->id,
+                                'student_id' => $student->id,
+                                'package_id' => $studentpackage->id,
+                                'purchase_type' => $student_cart->type,
+                            ]);
+
+                            if (!$attempt->exists) {
+                                $attempt->attempted_number = 0;
+                            }
+
+                            $attempt->re_attempt_allowed =
+                                $test->number_of_re_attempt_allowed > 0 ? 'yes' : 'no';
+
+                            $attempt->re_attempt_number =
+                                $test->number_of_re_attempt_allowed;
+
+                            $attempt->save();
+
+
                             $studentPackageDetailTestsData = array(
                                 'student_id' => $student->id,
                                 'studentpackage_id' => $studentpackage->id,
@@ -5739,7 +5203,7 @@ public function hextobin($hexString)
                                 'test_solution_url' => $test->testsolutionurl,
                                 'test_result_system' => $test->test_result_system,
                                 'testmode' => $testmode,
-                                 'cost' => $cost,
+                                'cost' => $cost,
                                 'discount' => $discount,
                                 'cost_after_discount' => $cost_after_discount,
                                 'pdf_cost' => $test->pdf_cost,
@@ -5787,7 +5251,7 @@ public function hextobin($hexString)
                                 'section_details' => $test->section_details,
                                 'has_section' => $test->has_section,
                             );
-                            if($request->payment_method == 'online') {
+                            if ($request->payment_method == 'online') {
                                 $studentPackageDetailTestsData['test_activation_date'] = Null;
                                 $studentPackageDetailTestsData['test_expiry_date'] = Null;
                                 $studentPackageDetailTestsData['test_status'] = 'pending';
@@ -5798,116 +5262,30 @@ public function hextobin($hexString)
                             }
                             $student_package_test = StudentPackageTest::create($studentPackageDetailTestsData);
                             $quetestDetails = TestDetail::where('test_id', $test->id)
-            ->get()
-            ->keyBy('question_id'); // map by question_id
-                            
-                            $question_ids = TestDetail::where('test_id',$test->id)->pluck('question_id')->toArray();
-                            $questions = Question::whereIn('id',$question_ids)->get();
-                            if(isset($questions) && count($questions)>0) {
-                                foreach($questions as $question) {
+                                ->get()
+                                ->keyBy('question_id'); // map by question_id
+
+                            $question_ids = TestDetail::where('test_id', $test->id)->pluck('question_id')->toArray();
+                            $questions = Question::whereIn('id', $question_ids)->get();
+                            if (isset($questions) && count($questions) > 0) {
+                                foreach ($questions as $question) {
                                     $qtdetail = $quetestDetails[$question->id] ?? null;
-                                    StudentPackageTestQuestion::create([
+                                    $d = StudentPackageTestQuestion::create([
                                         'student_id' => $student->id,
                                         'studentpackage_id' => $studentpackage->id,
                                         'studentpackagedetail_id' => Null,
                                         'student_package_test_id' => $student_package_test->id,
-                                        'exam_type' => $question->exam_type,
-                                        'competitive_commission_id' => $question->competitive_commission_id,
-                                        'exam_category_id' => $question->exam_category_id,
-                                        'competitive_topic_id' => $question->competitive_topic_id,
-                                        'board_id' => $question->board_id,
-                                        'grade_id' => $question->grade_id,
-                                        'university_id' => $question->university_id,
-                                        'course_id' => $question->course_id,
-                                        'semester_id' => $question->semester_id,
-                                        'subject_id' => $question->subject_id,
-                                        'topic_id' => $question->topic_id,
-                                        'test_level_id' => $question->test_level_id,
-                                        'haveinstruction' => $question->haveinstruction,
-                                        'haveoptione' => $question->haveoptione,
-                                        'havesolution' => $question->havesolution,
-                                        'havepassage' => $question->havepassage,
-                                        'questiontype' => $question->question_type,
-                                        'questionlanguage' => $question->questionlanguage,
-                                        'instruction' => $question->instruction,
-                                        'question' => $question->question,
-                                        'passagecode' => $question->passagecode,
-                                        'column1option' => $question->column1option,
-                                        'column2option' => $question->column2option,
-                                        'answer' => $question->answer,
-                                        'answera' => $question->answera,
-                                        'answerb' => $question->answerb,
-                                        'answerc' => $question->answerc,
-                                        'answerd' => $question->answerd,
-                                        'answere' => $question->answere,
-                                        'optiona' => $question->option_a,
-                                        'optionb' => $question->option_b,
-                                        'optionc' => $question->option_c,
-                                        'optiond' => $question->option_d,
-                                        'optione' => $question->option_e,
-                                        'solution' => $question->solution,
-                                        'passagequestiontype' => $question->passage_question_type,
-                                        'answer_format' => $question->answer_format,
-                                        'has_year' => $question->has_year,
-                                        'year' => $question->year,
-                                        "question_id"=>$question->id,
-                                         'positive_mark' => $qtdetail->positive_marks ?? null,
-                        'negative_mark' => $qtdetail->negative_marks ?? 0,
+
+                                        "question_id" => $question->id,
+                                        'positive_mark' => $qtdetail->positive_marks ?? null,
+                                        'negative_mark' => $qtdetail->negative_marks ?? 0,
                                     ]);
-                                    if($question->passage_question_type=="multiple_choice"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                "question_id"=>$detail->id,
-                                                ]);
-                                                }
-                                                
-                                            }
-                                            if($question->passage_question_type=="true_false"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                "question_id"=>$detail->id,
-                                                ]);
-                                                }
-                                                
-                                            }
-                                            if($question->passage_question_type=="reasoning_subjective"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                "question_id"=>$detail->id,
-                                                ]);
-                                                }
-                                                
-                                            }
                                 }
                             }
                         } elseif ($student_cart->type == 'prev_package') {
 
                         } elseif ($student_cart->type == 'prev_series') {
-                    $series = PreviousYearTestSeries::findOrFail($student_cart->test_id);
+                            $series = PreviousYearTestSeries::findOrFail($student_cart->test_id);
                             $studentPackageDetailData = array(
                                 'student_id' => $student->id,
                                 'studentpackage_id' => $studentpackage->id,
@@ -5936,7 +5314,7 @@ public function hextobin($hexString)
                                 'package_validity' => $series->validity,
                                 'data_details' => $series->test_series_details,
                             );
-                            if($request->payment_method == 'online') {
+                            if ($request->payment_method == 'online') {
                                 $studentPackageDetailData['package_activation_date'] = Null;
                                 $studentPackageDetailData['package_expiry_date'] = Null;
                                 $studentPackageDetailData['package_status'] = 'pending';
@@ -5946,31 +5324,31 @@ public function hextobin($hexString)
                                 $studentPackageDetailData['package_status'] = 'active';
                             }
                             $studentpackagedetail = Studentpackagedetail::create($studentPackageDetailData);
-                            if(isset($series->test_series_details) && count($series->test_series_details) > 0) {
-                                foreach($series->test_series_details as $test_series_detail) {
-                                    
-                                    
+                            if (isset($series->test_series_details) && count($series->test_series_details) > 0) {
+                                foreach ($series->test_series_details as $test_series_detail) {
+
+
                                     $test = Test::findOrFail($test_series_detail->test_id);
-                                    
+
                                     $attempt = StudentTestAttempt::firstOrNew([
-                                        'test_id'       => $test->id,
-                                        'package_id'    => $studentpackage->id,
-                                        'student_id'    => $student->id,
+                                        'test_id' => $test->id,
+                                        'package_id' => $studentpackage->id,
+                                        'student_id' => $student->id,
                                         'purchase_type' => $student_cart->type,
                                     ]);
-                                    
-                                    if (! $attempt->exists) {
-                                        $attempt->attempted_number = 0; 
+
+                                    if (!$attempt->exists) {
+                                        $attempt->attempted_number = 0;
                                     }
-                                    
+
                                     $attempt->re_attempt_allowed =
                                         $series->number_of_attempt_allowed > 0 ? 'yes' : 'no';
-                                    
+
                                     $attempt->re_attempt_number =
                                         $series->number_of_attempt_allowed;
-                                    
+
                                     $attempt->save();
-                                    
+
                                     $studentPackageDetailTestsData = array(
                                         'student_id' => $student->id,
                                         'studentpackage_id' => $studentpackage->id,
@@ -5999,7 +5377,7 @@ public function hextobin($hexString)
                                         'total_questions' => $test->total_questions,
                                         'total_marks' => $test->total_marks,
                                         'test_instruction_id' => $test->test_instruction_id,
-                                        'result_date_time' => $test->resultdatetime, 
+                                        'result_date_time' => $test->resultdatetime,
                                         'test_solution_url' => $test->testsolutionurl,
                                         'test_result_system' => $test->test_result_system,
                                         'testmode' => $test->testmode,
@@ -6010,16 +5388,16 @@ public function hextobin($hexString)
                                         'pdf' => $test->generate_pdf,
                                         'security_mode' => $test->securitymode,
                                         'question_shuffling' => $test->questionshuffling,
-                                        
-                                        're_attempt_allowed' => $series->number_of_attempt_allowed > 0  ? "yes" : "no",
+
+                                        're_attempt_allowed' => $series->number_of_attempt_allowed > 0 ? "yes" : "no",
                                         're_attempt_number' => $series->number_of_attempt_allowed ?? 0,
-                                        
+
                                         //'re_attempt_allowed' => $test->reattempt,
                                         //'re_attempt_number' => $test->reattemptnumber,
                                         'calculator_allowed' => $test->calculatorallowed,
                                         'equation_from_browser' => $test->equationfrombrowser,
                                         'has_negative_marks' => $test->has_negative_marks,
-                                         'question_type_mcq' => $test->total_questions_mcq ? "yes" : "no",
+                                        'question_type_mcq' => $test->total_questions_mcq ? "yes" : "no",
                                         'number_of_questions_mcq' => $test->total_questions_mcq,
                                         'positive_marks_per_question_mcq' => $test->positive_marks_per_question_mcq,
                                         'negative_marks_per_question_mcq' => $test->negative_marks_per_question_mcq,
@@ -6053,9 +5431,10 @@ public function hextobin($hexString)
                                         'image' => $test->image,
                                         'video' => $test->video,
                                         'section_details' => $test->section_details,
-                                        'has_section' => $test->has_section,x
+                                        'has_section' => $test->has_section,
+                                        x
                                     );
-                                    if($request->payment_method == 'online') {
+                                    if ($request->payment_method == 'online') {
                                         $studentPackageDetailTestsData['test_activation_date'] = Null;
                                         $studentPackageDetailTestsData['test_expiry_date'] = Null;
                                         $studentPackageDetailTestsData['test_status'] = 'pending';
@@ -6065,113 +5444,26 @@ public function hextobin($hexString)
                                         $studentPackageDetailTestsData['test_status'] = 'active';
                                     }
                                     $student_package_test = StudentPackageTest::create($studentPackageDetailTestsData);
-                                    
+
                                     $quetestDetails = TestDetail::where('test_id', $test->id)
-            ->get()
-            ->keyBy('question_id'); // map by question_id
-                                    
-                                    $question_ids = TestDetail::where('test_id',$test->id)->pluck('question_id')->toArray();
-                                       $questions = Question::whereIn('id',$question_ids)->get();
-                                    if(isset($questions) && count($questions)>0) {
-                                        foreach($questions as $question) {
+                                        ->get()
+                                        ->keyBy('question_id'); // map by question_id
+
+                                    $question_ids = TestDetail::where('test_id', $test->id)->pluck('question_id')->toArray();
+                                    $questions = Question::whereIn('id', $question_ids)->get();
+                                    if (isset($questions) && count($questions) > 0) {
+                                        foreach ($questions as $question) {
                                             $qtdetail = $quetestDetails[$question->id] ?? null;
-                                          $d =  StudentPackageTestQuestion::create([
+                                            $d = StudentPackageTestQuestion::create([
                                                 'student_id' => $student->id,
                                                 'studentpackage_id' => $studentpackage->id,
                                                 'studentpackagedetail_id' => $studentpackagedetail->id,
                                                 'student_package_test_id' => $student_package_test->id,
-                                                'exam_type' => $question->exam_type,
-                                                'competitive_commission_id' => $question->competitive_commission_id,
-                                                'exam_category_id' => $question->exam_category_id,
-                                                'competitive_topic_id' => $question->competitive_topic_id,
-                                                'board_id' => $question->board_id,
-                                                'grade_id' => $question->grade_id,
-                                                'university_id' => $question->university_id,
-                                                'course_id' => $question->course_id,
-                                                'semester_id' => $question->semester_id,
-                                                'subject_id' => $question->subject_id,
-                                                'topic_id' => $question->topic_id,
-                                                'test_level_id' => $question->test_level_id,
-                                                'haveinstruction' => $question->has_instruction,
-                                                'haveoptione' => $question->has_option_e,
-                                                'havesolution' => $question->has_solution,
-                                                'havepassage' => $question->havepassage ?? "no",
-                                                'questiontype' => $question->question_type,
-                                                'questionlanguage' => $question->language,
-                                                'instruction' => $question->instruction,
-                                                'question' => $question->question,
-                                                'passagecode' => $question->passagecode,
-                                                'column1option' => $question->column1option,
-                                                'column2option' => $question->column2option,
-                                                'answer' => $question->answer,
-                                                'answera' => $question->answera,
-                                                'answerb' => $question->answerb,
-                                                'answerc' => $question->answerc,
-                                                'answerd' => $question->answerd,
-                                                'answere' => $question->answere,
-                                                'optiona' => $question->option_a,
-                                                'optionb' => $question->option_b,
-                                                'optionc' => $question->option_c,
-                                                'optiond' => $question->option_d,
-                                                'optione' => $question->option_e,
-                                                'solution' => $question->solution,
-                                                'passagequestiontype' => $question->passage_question_type,
-                                                'answer_format' => $question->answer_format,
-                                                'has_year' => $question->has_year,
-                                                'year' => $question->year,
-                                                 "question_id"=>$question->id,
-                                                  'positive_mark' => $qtdetail->positive_marks ?? null,
-                        'negative_mark' => $qtdetail->negative_marks ?? 0,
+
+                                                "question_id" => $question->id,
+                                                'positive_mark' => $qtdetail->positive_marks ?? null,
+                                                'negative_mark' => $qtdetail->negative_marks ?? 0,
                                             ]);
-                                            if($question->passage_question_type=="multiple_choice"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                 "question_id"=>$detail->id,
-                                                ]);
-                                                }
-                                                
-                                            }
-                                            if($question->passage_question_type=="true_false"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                "question_id"=>$detail->id,
-                                                ]);
-                                                }
-                                                
-                                            }
-                                            if($question->passage_question_type=="reasoning_subjective"){
-                                                $details = QuestionDetail::where('question_id',$question->id)->get();
-                                                foreach($details as $detail){
-                                                StudentPackageTestQuestionDetail::create([
-                                                "student_package_test_question_id"=> $d->id,
-                                                "question"=>$detail->question,
-                                                "answer"=>$detail->answer,
-                                                "optiona"=>$detail->option_a,
-                                                "optionb"=>$detail->option_b,
-                                                "optionc"=>$detail->option_c,
-                                                "optiond"=>$detail->option_d,
-                                                "question_id"=>$detail->id,
-                                                ]);
-                                                }
-                                                
-                                            }
-                                            
                                         }
                                     }
                                 }
@@ -6179,16 +5471,16 @@ public function hextobin($hexString)
                         }
                     }
                 }
-                if($request->payment_method == 'wallet') {
-                    StudentCart::where('student_id',$student->id)->delete();
+                if ($request->payment_method == 'wallet') {
+                    StudentCart::where('student_id', $student->id)->delete();
                     // Student Refer Start
-                    if($student->referred_by) {
-                        $referred_by = Student::where('referral_code',$student->referred_by)->first();
-                        if($referred_by) {
-                            if($student->sender_amount_status == 'pending') {
-                                while(true) {
-                                    $transaction_number='ONL-'.random_int(100000, 999999);
-                                    if (!StudentWalletHistory::where('transaction_number',$transaction_number)->exists()) {
+                    if ($student->referred_by) {
+                        $referred_by = Student::where('referral_code', $student->referred_by)->first();
+                        if ($referred_by) {
+                            if ($student->sender_amount_status == 'pending') {
+                                while (true) {
+                                    $transaction_number = 'ONL-' . random_int(100000, 999999);
+                                    if (!StudentWalletHistory::where('transaction_number', $transaction_number)->exists()) {
                                         break;
                                     }
                                 }
@@ -6209,10 +5501,10 @@ public function hextobin($hexString)
                                     'sender_amount_status' => 'success',
                                 ]);
                             }
-                            if($student->receiver_amount_status == 'pending') {
-                                while(true) {
-                                    $transaction_number='ONL-'.random_int(100000, 999999);
-                                    if (!StudentWalletHistory::where('transaction_number',$transaction_number)->exists()) {
+                            if ($student->receiver_amount_status == 'pending') {
+                                while (true) {
+                                    $transaction_number = 'ONL-' . random_int(100000, 999999);
+                                    if (!StudentWalletHistory::where('transaction_number', $transaction_number)->exists()) {
                                         break;
                                     }
                                 }
@@ -6236,35 +5528,35 @@ public function hextobin($hexString)
                         }
                     }
                     // Student Refer End
-                    $mobile_message_template = MobileMessageTemplate::where('id',2)->where('status','active')->first();
-                    if($mobile_message_template) {
-                        
+                    $mobile_message_template = MobileMessageTemplate::where('id', 2)->where('status', 'active')->first();
+                    if ($mobile_message_template) {
+
                     }
-                    $email_template = EmailTemplate::where('id',2)->where('status','active')->first();
-                    if($email_template) {
-    
+                    $email_template = EmailTemplate::where('id', 2)->where('status', 'active')->first();
+                    if ($email_template) {
+
                     }
-                     $user = User::where('id',2)->firstOrFail();
-                     $student = Student::where('id',$student->id)->first();
-                     $studentpackages = Studentpackage::where('id',$studentpackage->id)->first();
-                     $pdf = PDF::loadView('admin.student.print-student-order-invoice', [
-                            'student' => $student,
-                             'order' => $student_packages,
-                            'type' => $student_packages->type,
-                            'user' => $user,
-                             'url' => config('app.url'),
-                        ])->setOptions(['defaultFont' => 'sans-serif']);
-                         Storage::put('invoices/invoices'.strtolower($studentpackages->order_number).'.pdf', $pdf->output());
-                         $pdf_url=url('public/storage').'/invoices/invoices'.strtolower($studentpackages->order_number).'.pdf';
-                         $studentpackages->update([
-                            'invoice_url'=>'/invoices/invoices'.strtolower($studentpackages->order_number).'.pdf'
-                         ]);
-                         
-                          if($coupon && $coupon->number_of_use_remaining > 0) {
-    $coupon->increment('number_used');
-    $coupon->decrement('number_of_use_remaining');
-}
-                         
+                    $user = User::where('id', 2)->firstOrFail();
+                    $student = Student::where('id', $student->id)->first();
+                    $studentpackages = Studentpackage::where('id', $studentpackage->id)->first();
+                    $pdf = PDF::loadView('admin.student.print-student-order-invoice', [
+                        'student' => $student,
+                        'order' => $student_packages,
+                        'type' => $student_packages->type,
+                        'user' => $user,
+                        'url' => config('app.url'),
+                    ])->setOptions(['defaultFont' => 'sans-serif']);
+                    Storage::put('invoices/invoices' . strtolower($studentpackages->order_number) . '.pdf', $pdf->output());
+                    $pdf_url = url('public/storage') . '/invoices/invoices' . strtolower($studentpackages->order_number) . '.pdf';
+                    $studentpackages->update([
+                        'invoice_url' => '/invoices/invoices' . strtolower($studentpackages->order_number) . '.pdf'
+                    ]);
+
+                    if ($coupon && $coupon->number_of_use_remaining > 0) {
+                        $coupon->increment('number_used');
+                        $coupon->decrement('number_of_use_remaining');
+                    }
+
                     DB::commit();
                     return response()->json([
                         'success' => true,
@@ -6273,17 +5565,17 @@ public function hextobin($hexString)
                         'package_id' => $studentpackage->id ?? null,
                         'order_number' => $order_number
                     ]);
-                }else {
-                    if($request->online_payment_mode == 'razorpay') {
-                        $api_key = ApiKey::where('id',4)->firstOrFail();
-                        $displayAmount = round($order_cost_after_gst,2) * 100;
+                } else {
+                    if ($request->online_payment_mode == 'razorpay') {
+                        $api_key = ApiKey::where('id', 4)->firstOrFail();
+                        $displayAmount = round($order_cost_after_gst, 2) * 100;
                         $paymentOption = array(
                             'receipt' => $order_number,
                             'amount' => $displayAmount,
                             'currency' => 'INR',
-                            'notes'=> array('key1'=> 'value3','key2'=> 'value2')
+                            'notes' => array('key1' => 'value3', 'key2' => 'value2')
                         );
-                        $api = new Api($api_key->client_key,$api_key->secret_key);
+                        $api = new Api($api_key->client_key, $api_key->secret_key);
                         $paymentData = $api->order->create($paymentOption);
                         DB::commit();
                         return response()->json([
@@ -6296,22 +5588,22 @@ public function hextobin($hexString)
                             'currency' => 'INR',
                             'name' => 'ExamToaster',
                             'logo' => '',
-                            "prefill"=>[
+                            "prefill" => [
                                 "name" => $student->name,
                                 "email" => $student->email,
                                 "contact" => $student->contact,
                             ],
-                            "theme"=>[
-                                "color"=>"#F37254"
+                            "theme" => [
+                                "color" => "#F37254"
                             ],
-                            "order_id"=>$paymentData['id'],
+                            "order_id" => $paymentData['id'],
                         ]);
-                    } elseif($request->online_payment_mode == 'payumoney') {
-                        $amount = round($order_cost_after_gst,2);
-                        $payu_money_key = ApiKey::where('id',5)->firstOrFail();
+                    } elseif ($request->online_payment_mode == 'payumoney') {
+                        $amount = round($order_cost_after_gst, 2);
+                        $payu_money_key = ApiKey::where('id', 5)->firstOrFail();
                         $payu_txn_id = Str::uuid();
                         $payu_money_pinfo = 'CartPayment';
-                        $payu_money_hash = hash('sha512', $payu_money_key->client_key.'|'.$payu_txn_id.'|'.$amount.'|'.$payu_money_pinfo.'|'.$student->name.'|'.$student->email.'|||||'.$order_number.'||||||'.$payu_money_key->secret_key);
+                        $payu_money_hash = hash('sha512', $payu_money_key->client_key . '|' . $payu_txn_id . '|' . $amount . '|' . $payu_money_pinfo . '|' . $student->name . '|' . $student->email . '|||||' . $order_number . '||||||' . $payu_money_key->secret_key);
                         DB::commit();
                         return response()->json([
                             'success' => true,
@@ -6328,27 +5620,27 @@ public function hextobin($hexString)
                             'udf5' => $order_number,
                             'pinfo' => $payu_money_pinfo,
                         ]);
-                    }elseif($request->online_payment_mode == 'ccavenue'){
-                        $working_key= env('CC_AVENUE_WORKING_KEY');
-                    	$access_code= env('CC_AVENUE_ACCESS_CODE');
-                    	$merchant_data='';
-                    	$amount = round($order_cost_after_gst,2);
-                    	$requestData1 = array(
-                                "tid" => now(),
-                                "merchant_id" => env("CC_AVENUE_MERCHANT_ID"),
-                                "order_id" => $order_number,
-                                "amount" => $amount, 
-                                "currency" => "INR",
-                                "redirect_url" => url('/api/v1/submit-order-online-payment'),
-                                "cancel_url" => url('/api/v1/submit-order-online-payment'),
-                                "language" => "En"
-                            );
-                    	foreach ($requestData1 as $key => $value){
-                    		$merchant_data.=$key.'='.$value.'&';
-                    	}
-                    	$encrypted_data=$this->encrypt($merchant_data,$working_key); // Method for encrypting the data.
-                        $production_url='https://secure.ccavenue.com/transaction/transaction.do?command=initiateTransaction&encRequest='.$encrypted_data.'&access_code='.$access_code;
-                          DB::commit();
+                    } elseif ($request->online_payment_mode == 'ccavenue') {
+                        $working_key = env('CC_AVENUE_WORKING_KEY');
+                        $access_code = env('CC_AVENUE_ACCESS_CODE');
+                        $merchant_data = '';
+                        $amount = round($order_cost_after_gst, 2);
+                        $requestData1 = array(
+                            "tid" => now(),
+                            "merchant_id" => env("CC_AVENUE_MERCHANT_ID"),
+                            "order_id" => $order_number,
+                            "amount" => $amount,
+                            "currency" => "INR",
+                            "redirect_url" => url('/api/v1/submit-order-online-payment'),
+                            "cancel_url" => url('/api/v1/submit-order-online-payment'),
+                            "language" => "En"
+                        );
+                        foreach ($requestData1 as $key => $value) {
+                            $merchant_data .= $key . '=' . $value . '&';
+                        }
+                        $encrypted_data = $this->encrypt($merchant_data, $working_key); // Method for encrypting the data.
+                        $production_url = 'https://secure.ccavenue.com/transaction/transaction.do?command=initiateTransaction&encRequest=' . $encrypted_data . '&access_code=' . $access_code;
+                        DB::commit();
                         return response()->json([
                             'success' => true,
                             'order_number' => $order_number,
@@ -6356,64 +5648,64 @@ public function hextobin($hexString)
                             'payment_method' => 'ccavenue',
                             'payment_url' => $production_url
                         ]);
-                        
-                        
-                    }else if($request->online_payment_mode == 'cashfree'){
-                        $api_key = ApiKey::where('id',7)->firstOrFail();
+
+
+                    } else if ($request->online_payment_mode == 'cashfree') {
+                        $api_key = ApiKey::where('id', 7)->firstOrFail();
                         $curl = curl_init();
-                        $amount = round($order_cost_after_gst,2);
-                    $orderdata = [
-                       "order_amount" => $amount, 
-                       "order_currency" => "INR",  
-                       "customer_details" => [
-                             "customer_id" => $student->registration_number, 
-                             "customer_name" => $student->name, 
-                             "customer_email" => $student->email, 
-                             "customer_phone" => $student->contact ?? "7607770184" 
-                          ], 
-                       "order_meta" => [
-                                "return_url" => url('/api/v1/submit-order-online-payment-cashfree?order_id='.$order_number)
-                             ] 
-                    ]; 
-                curl_setopt_array($curl, array(
-                  CURLOPT_URL => 'https://sandbox.cashfree.com/pg/orders',
-                  CURLOPT_RETURNTRANSFER => true,
-                  CURLOPT_ENCODING => '',
-                  CURLOPT_MAXREDIRS => 10,
-                  CURLOPT_TIMEOUT => 0,
-                  CURLOPT_FOLLOWLOCATION => true,
-                  CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-                  CURLOPT_CUSTOMREQUEST => 'POST',
-                  CURLOPT_POSTFIELDS =>json_encode($orderdata),
-                  CURLOPT_HTTPHEADER => array(
-                     'X-Client-Secret: '.$api_key->secret_key,
-                    'X-Client-Id: '.$api_key->client_key,
-                    'x-api-version: 2023-08-01',
-                    'Content-Type: application/json',
-                    'Accept: application/json'
-                  ),
-                ));
-                
-                $response = curl_exec($curl);
-                
-                curl_close($curl);
-                $studentpackage->update(['pay_transaction_number'=>json_decode($response)->order_id,'transaction_detail'=>$response,'transaction_number'=>generate_transaction_number('CASF')]);
-                  DB::commit();
-                  $datar = json_decode($response,true);
-                 return response()->json([
+                        $amount = round($order_cost_after_gst, 2);
+                        $orderdata = [
+                            "order_amount" => $amount,
+                            "order_currency" => "INR",
+                            "customer_details" => [
+                                "customer_id" => $student->registration_number,
+                                "customer_name" => $student->name,
+                                "customer_email" => $student->email,
+                                "customer_phone" => $student->contact ?? "7607770184"
+                            ],
+                            "order_meta" => [
+                                "return_url" => url('/api/v1/submit-order-online-payment-cashfree?order_id=' . $order_number)
+                            ]
+                        ];
+                        curl_setopt_array($curl, array(
+                            CURLOPT_URL => 'https://sandbox.cashfree.com/pg/orders',
+                            CURLOPT_RETURNTRANSFER => true,
+                            CURLOPT_ENCODING => '',
+                            CURLOPT_MAXREDIRS => 10,
+                            CURLOPT_TIMEOUT => 0,
+                            CURLOPT_FOLLOWLOCATION => true,
+                            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+                            CURLOPT_CUSTOMREQUEST => 'POST',
+                            CURLOPT_POSTFIELDS => json_encode($orderdata),
+                            CURLOPT_HTTPHEADER => array(
+                                'X-Client-Secret: ' . $api_key->secret_key,
+                                'X-Client-Id: ' . $api_key->client_key,
+                                'x-api-version: 2023-08-01',
+                                'Content-Type: application/json',
+                                'Accept: application/json'
+                            ),
+                        ));
+
+                        $response = curl_exec($curl);
+
+                        curl_close($curl);
+                        $studentpackage->update(['pay_transaction_number' => json_decode($response)->order_id, 'transaction_detail' => $response, 'transaction_number' => generate_transaction_number('CASF')]);
+                        DB::commit();
+                        $datar = json_decode($response, true);
+                        return response()->json([
                             'success' => true,
                             'order_number' => $order_number,
                             'package_id' => $studentpackage->id ?? null,
                             'payment_method' => 'cashfree',
-                            'data' => ['payment_session_id'=>$datar['payment_session_id'] ?? "",'order_id'=>$datar['order_id'] ?? ""],
+                            'data' => ['payment_session_id' => $datar['payment_session_id'] ?? "", 'order_id' => $datar['order_id'] ?? ""],
                         ]);
-                
+
                     } else {
                         DB::rollback();
                         return response()->json([
-                            'success'=>false,
+                            'success' => false,
                             'code' => 422,
-                            'errors'=>[
+                            'errors' => [
                                 'online_payment_mode' => [
                                     'Method not available',
                                 ],
@@ -6425,14 +5717,14 @@ public function hextobin($hexString)
                 DB::rollback();
                 return response()->json([
                     'success' => false,
-                    'msgText' =>$ex->getMessage().$ex->getLine(),
+                    'msgText' => $ex->getMessage() . $ex->getLine(),
                 ]);
             }
         } else {
             return response()->json([
-                'success'=>false,
+                'success' => false,
                 'code' => 422,
-                'errors'=>$validator->errors(),
+                'errors' => $validator->errors(),
             ]);
         }
     }
@@ -7649,37 +6941,34 @@ public function paginations($data){
             'last_page_url' => $data->url($data->lastPage()),
         ];
 }
-     public function begintest(Request $request,$id)
+      public function begintest(Request $request, $id)
     {
         DB::beginTransaction();
         try {
             $student = Student::findOrFail(Auth::user()->id);
-            $student_package_test_exist = StudentPackageTest::where('id',$id)->first();
-            if(isset($student_package_test_exist) && $student_package_test_exist->purchasing_type != "free_test")
-            {
-                $student_package_test = StudentPackageTest::where('id',$id)->whereHas('studentpackage', function ($query) {
+            $student_package_test_exist = StudentPackageTest::where('id', $id)->first();
+            if (isset($student_package_test_exist) && $student_package_test_exist->purchasing_type != "free_test") {
+                $student_package_test = StudentPackageTest::where('id', $id)->whereHas('studentpackage', function ($query) {
                     $query->where('payment_status', 'paid');
-                })->where('student_id',$student->id)->first();
-                        if(!$student_package_test){
-                            return response()->json([
-                                'success'=>false,
-                                'message'=>'You have Not access to access this'
-                                ],422);
-                        }
-                        
-                $attemptcheck = StudentTestAttempt::where('package_id', $student_package_test->studentpackage_id)->where('student_id',$student->id)
-                                            ->where('purchase_type', $student_package_test->purchase_type)->where('test_id', $student_package_test->test_id)->latest()->first();
-            }
-            else
-            {
-                $student_package_test = StudentPackageTest::where('id',$id)->where('student_id',$student->id)->first();
-                        if(!$student_package_test){
-                            return response()->json([
-                                'success'=>false,
-                                'message'=>'You have Not access to access this'
-                                ],422);
-                        }
-                        
+                })->where('student_id', $student->id)->first();
+                if (!$student_package_test) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'You have Not access to access this'
+                    ], 422);
+                }
+
+                $attemptcheck = StudentTestAttempt::where('package_id', $student_package_test->studentpackage_id)->where('student_id', $student->id)
+                    ->where('purchase_type', $student_package_test->purchase_type)->where('test_id', $student_package_test->test_id)->latest()->first();
+            } else {
+                $student_package_test = StudentPackageTest::where('id', $id)->where('student_id', $student->id)->first();
+                if (!$student_package_test) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'You have Not access to access this'
+                    ], 422);
+                }
+
                 $attemptcheck = StudentTestAttempt::whereNull('package_id')
                     ->where('student_id', $student->id)
                     ->where('purchase_type', 'free_test')
@@ -7687,36 +6976,35 @@ public function paginations($data){
                     ->latest()
                     ->first();
             }
-            
+
             if ($attemptcheck) {
 
                 // CASE 1: Reattempt NOT allowed
                 if ($attemptcheck->re_attempt_allowed === 'no') {
-            
-                    
+
+
                     if ($attemptcheck->attempted_number == 0) {
                         $attemptcheck->increment('attempted_number');
                         $attemptcheck->refresh();
-                        if($attemptcheck->purchase_type == "free_test" && $attemptcheck->attempted_number >= $attemptcheck->re_attempt_number)
-                        {
+                        if ($attemptcheck->purchase_type == "free_test" && $attemptcheck->attempted_number >= $attemptcheck->re_attempt_number) {
                             $attemptcheck->is_free_limit_use = 1;
                             $attemptcheck->save();
                         }
-                        
+
                     } else {
-                        
+
                         return response()->json([
                             'success' => false,
                             'message' => 'Reattempt not allowed'
                         ], 403);
                     }
-            
+
                 }
-                
-            
+
+
                 // CASE 2: Reattempt allowed
                 if ($attemptcheck->re_attempt_allowed === 'yes') {
-            
+
                     // Limit reach ho chuki hai
                     if ($attemptcheck->attempted_number >= $attemptcheck->re_attempt_number) {
                         return response()->json([
@@ -7724,27 +7012,26 @@ public function paginations($data){
                             'message' => 'Reattempt limit reached'
                         ], 403);
                     }
-            
-                    
+
+
                     $attemptcheck->increment('attempted_number');
                     $attemptcheck->refresh();
-                    if($attemptcheck->purchase_type == "free_test" && $attemptcheck->attempted_number >= $attemptcheck->re_attempt_number)
-                    {
+                    if ($attemptcheck->purchase_type == "free_test" && $attemptcheck->attempted_number >= $attemptcheck->re_attempt_number) {
                         $attemptcheck->is_free_limit_use = 1;
                         $attemptcheck->save();
                     }
                 }
             }
-            
-            
-             $student_test = StudentTest::where('student_package_test_id', $student_package_test->id)
-            ->where('student_id', $student->id)
-            ->where('test_status', '!=', 'submitted')
-            ->latest()
-            ->first();
-            
+
+
+            $student_test = StudentTest::where('student_package_test_id', $student_package_test->id)
+                ->where('student_id', $student->id)
+                ->where('test_status', '!=', 'submitted')
+                ->latest()
+                ->first();
+
             if ($student_test && $student_test->test_status == 'not_started') {
-                $student_test->update([  
+                $student_test->update([
                     'start_time' => now(),
                     'attempt_number' => (int) $student_test->attempt_number + 1,
                     'test_status' => 'started'
@@ -7755,7 +7042,7 @@ public function paginations($data){
                         'success' => true,
                         'message' => 'Reattempt Not Allowed'
                     ], 200);
-                } else { 
+                } else {
                     if ($student_test->re_attempt_number > $student_test->attempt_number) {
                         $student_test->update([
                             'start_time' => now(),
@@ -7768,23 +7055,23 @@ public function paginations($data){
                             'message' => 'Reattempt limit reached'
                         ], 200);
                     }
-                }   
-                
-                
-                
-            } 
-            
+                }
+
+
+
+            }
+
             $test_uuid = Str::uuid();
             $next_test_code = 1;
-            $test_code = "ST".str_pad($next_test_code,5,'0',STR_PAD_LEFT);
+            $test_code = "ST" . str_pad($next_test_code, 5, '0', STR_PAD_LEFT);
             $student_test_code = StudentTestCode::first();
-            if($student_test_code) { 
+            if ($student_test_code) {
                 $previous_test_code = $student_test_code->test_code;
-                $next_test_code = (int)$previous_test_code + 1; 
-                $test_code = "ST".str_pad($next_test_code,5,'0',STR_PAD_LEFT);
+                $next_test_code = (int) $previous_test_code + 1;
+                $test_code = "ST" . str_pad($next_test_code, 5, '0', STR_PAD_LEFT);
             }
-            if(in_array($student_package_test->purchase_type,['single_paper','prev_single_paper'])) {
-                $student_package = Studentpackage::where('id',$student_package_test->studentpackage_id)->where('student_id',$student->id)->firstOrFail();
+            if (in_array($student_package_test->purchase_type, ['single_paper', 'prev_single_paper'])) {
+                $student_package = Studentpackage::where('id', $student_package_test->studentpackage_id)->where('student_id', $student->id)->firstOrFail();
                 $studentTest = array(
                     'student_id' => $student->id,
                     'studentpackage_id' => $student_package_test->studentpackage_id,
@@ -7828,11 +7115,11 @@ public function paginations($data){
                     'pdf' => $student_package_test->pdf,
                     'security_mode' => $student_package_test->security_mode ?? "no",
                     'question_shuffling' => $student_package_test->question_shuffling ?? "no",
-                    
+
                     're_attempt_allowed' => $student_package_test->re_attempt_number > 0 ? "yes" : "no",
                     're_attempt_number' => $student_package_test->re_attempt_number ?? 0,
-                    
-                    
+
+
                     'calculator_allowed' => $student_package_test->calculator_allowed ?? "no",
                     'equation_from_browser' => $student_package_test->equation_from_browser ?? "no",
                     'has_negative_marks' => $student_package_test->has_negative_marks ?? "no",
@@ -7847,7 +7134,7 @@ public function paginations($data){
                     'question_type_digit_numeric' => $student_package_test->question_type_digit_numeric ?? "no",
                     'number_of_questions_digit_numeric' => $student_package_test->number_of_questions_digit_numeric,
                     'positive_marks_per_question_digit_numeric' => $student_package_test->positive_marks_per_question_digit_numeric,
-                    'negative_marks_per_question_digit_numeric' => $student_package_test->negative_marks_per_question_digit_numeric ,
+                    'negative_marks_per_question_digit_numeric' => $student_package_test->negative_marks_per_question_digit_numeric,
                     'question_type_passage' => $student_package_test->question_type_passage ?? "no",
                     'number_of_questions_passage' => $student_package_test->number_of_questions_passage,
                     'positive_marks_per_question_passage' => $student_package_test->positive_marks_per_question_passage,
@@ -7868,7 +7155,7 @@ public function paginations($data){
                     'is_previous' => Null,
                     'attempt_number' => 0,
                 );
-            } elseif($student_package_test->purchase_type == 'free_test') {
+            } elseif ($student_package_test->purchase_type == 'free_test') {
                 $studentTest = array(
                     'student_id' => $student->id,
                     'studentpackage_id' => Null,
@@ -7912,12 +7199,12 @@ public function paginations($data){
                     'pdf' => $student_package_test->pdf,
                     'security_mode' => $student_package_test->security_mode,
                     'question_shuffling' => $student_package_test->question_shuffling,
-                    
+
                     're_attempt_allowed' => $student_package_test->re_attempt_number > 0 ? "yes" : "no",
                     're_attempt_number' => $student_package_test->re_attempt_number ?? 0,
-                    
-                    
-                    
+
+
+
                     'calculator_allowed' => $student_package_test->calculator_allowed,
                     'equation_from_browser' => $student_package_test->equation_from_browser,
                     'has_negative_marks' => $student_package_test->has_negative_marks,
@@ -7954,8 +7241,8 @@ public function paginations($data){
                     'attempt_number' => 0,
                 );
             } else {
-                $student_package = Studentpackage::where('id',$student_package_test->studentpackage_id)->where('student_id',$student->id)->firstOrFail();
-                $student_package_detail = Studentpackagedetail::where('id',$student_package_test->studentpackagedetail_id)->where('student_id',$student->id)->firstOrFail();
+                $student_package = Studentpackage::where('id', $student_package_test->studentpackage_id)->where('student_id', $student->id)->firstOrFail();
+                $student_package_detail = Studentpackagedetail::where('id', $student_package_test->studentpackagedetail_id)->where('student_id', $student->id)->firstOrFail();
                 $studentTest = array(
                     'student_id' => $student->id,
                     'studentpackage_id' => $student_package_test->studentpackage_id,
@@ -7999,7 +7286,7 @@ public function paginations($data){
                     'pdf' => $student_package_test->pdf,
                     'security_mode' => $student_package_test->security_mode ?? "no",
                     'question_shuffling' => $student_package_detail->reshuffle_allowed ?? "no",
-                     're_attempt_allowed' => $student_package_test->re_attempt_number > 0 ? "yes" : "no",
+                    're_attempt_allowed' => $student_package_test->re_attempt_number > 0 ? "yes" : "no",
                     're_attempt_number' => $student_package_test->re_attempt_number ?? 0,
                     'calculator_allowed' => $student_package_test->calculator_allowed ?? "no",
                     'equation_from_browser' => $student_package_test->equation_from_browser ?? "no",
@@ -8040,172 +7327,142 @@ public function paginations($data){
                 );
             }
             $student_test = StudentTest::create($studentTest);
-            $student_package_test_questions = StudentPackageTestQuestion::where('student_id',$student->id)
-            // ->where('studentpackage_id',$student_package->id)
-            ->where('student_package_test_id',$student_package_test->id)
-            ->get();
-            
-            foreach($student_package_test_questions as $student_package_test_question) {
-               $d = StudentTestDetail::create([
+
+            $student_package_test_questions = StudentPackageTestQuestion::where('student_id', $student->id)
+                ->where('student_package_test_id', $student_package_test->id)
+                ->get();
+
+            foreach ($student_package_test_questions as $student_package_test_question) {
+
+                $question = Question::findOrFail($student_package_test_question->question_id);
+
+                $d = StudentTestDetail::create([
                     'student_test_id' => $student_test->id,
-                    'exam_type' => $student_package_test_question->exam_type,
-                    'competitive_commission_id' => $student_package_test_question->competitive_commission_id,
-                    'exam_category_id' => $student_package_test_question->exam_category_id,
-                    'competitive_topic_id' => $student_package_test_question->competitive_topic_id,
-                    'board_id' => $student_package_test_question->board_id,
-                    'grade_id' => $student_package_test_question->grade_id,
-                    'university_id' => $student_package_test_question->university_id,
-                    'course_id' => $student_package_test_question->course_id,
-                    'semester_id' => $student_package_test_question->semester_id,
-                    'subject_id' => $student_package_test_question->subject_id,
-                    'topic_id' => $student_package_test_question->topic_id,
-                    'test_level_id' => $student_package_test_question->test_level_id,
-                    'haveinstruction' => $student_package_test_question->haveinstruction,
-                    'haveoptione' => $student_package_test_question->haveoptione,
-                    'havesolution' => $student_package_test_question->havesolution,
-                    'havepassage' => $student_package_test_question->havepassage,
-                    'questiontype' => $student_package_test_question->questiontype,
-                    'questionlanguage' => $student_package_test_question->questionlanguage,
-                    'instruction' => $student_package_test_question->instruction,
-                    'question' => $student_package_test_question->question,
-                    'passagecode' => $student_package_test_question->passagecode,
-                    'column1option' => $student_package_test_question->column1option,
-                    'column2option' => $student_package_test_question->column2option,
-                    'answer' => $student_package_test_question->answer,
-                    'answera' => $student_package_test_question->answera,
-                    'answerb' => $student_package_test_question->answerb,
-                    'answerc' => $student_package_test_question->answerc,
-                    'answerd' => $student_package_test_question->answerd,
-                    'answere' => $student_package_test_question->answere,
-                    'optiona' => $student_package_test_question->optiona,
-                    'optionb' => $student_package_test_question->optionb,
-                    'optionc' => $student_package_test_question->optionc,
-                    'optiond' => $student_package_test_question->optiond,
-                    'optione' => $student_package_test_question->optione,
-                    'solution' => $student_package_test_question->solution,
-                    'passagequestiontype' => $student_package_test_question->passagequestiontype,
-                    'has_year' => $student_package_test_question->has_year,
-                    'answer_format' => $student_package_test_question->answer_format,
-                    'year' => $student_package_test_question->year,
+
+                    'exam_type' => $question->exam_type,
+                    'competitive_commission_id' => $question->competitive_commission_id,
+                    'exam_category_id' => $question->exam_category_id,
+                    'competitive_topic_id' => $question->competitive_topic_id,
+                    'board_id' => $question->board_id,
+                    'grade_id' => $question->grade_id,
+                    'university_id' => $question->university_id,
+                    'course_id' => $question->course_id,
+                    'semester_id' => $question->semester_id,
+                    'subject_id' => $question->subject_id,
+                    'topic_id' => $question->topic_id,
+                    'test_level_id' => $question->test_level_id,
+
+                    'haveinstruction' => $question->has_instruction,
+                    'haveoptione' => $question->has_option_e,
+                    'havesolution' => $question->has_solution,
+                    'havepassage' => $question->havepassage ?? "no",
+
+                    'questiontype' => $question->question_type,
+                    'questionlanguage' => $question->language,
+
+                    'instruction' => $question->instruction,
+                    'question' => $question->question,
+
+                    'passagecode' => $question->passagecode,
+                    'column1option' => $question->column1option,
+                    'column2option' => $question->column2option,
+
+                    'answer' => $question->answer,
+                    'answera' => $question->answera,
+                    'answerb' => $question->answerb,
+                    'answerc' => $question->answerc,
+                    'answerd' => $question->answerd,
+                    'answere' => $question->answere,
+
+                    'optiona' => $question->option_a,
+                    'optionb' => $question->option_b,
+                    'optionc' => $question->option_c,
+                    'optiond' => $question->option_d,
+                    'optione' => $question->option_e,
+
+                    'solution' => $question->solution,
+
+                    'passagequestiontype' => $question->passage_question_type,
+
+                    'has_year' => $question->has_year,
+                    'answer_format' => $question->answer_format,
+                    'year' => $question->year,
+
                     'marks' => 0,
-                    "question_id"=>$student_package_test_question->question_id,
-                    "max_marks"=>$student_package_test_question->positive_mark ?? NULL,
-                    "max_negative_marks"=>$student_package_test_question->negative_mark > 0 ? $student_package_test_question->negative_mark : NULL,
+
+                    'question_id' => $question->id,
+
+                    'max_marks' => $student_package_test_question->positive_mark ?? null,
+
+                    'max_negative_marks' =>
+                        ($student_package_test_question->negative_mark ?? 0) > 0
+                        ? $student_package_test_question->negative_mark
+                        : null,
                 ]);
-                if($student_package_test_question->passagequestiontype=="multiple_choice"){
-                    $details = StudentPackageTestQuestionDetail::where('student_package_test_question_id',$student_package_test_question->id)->get();
+
+                if (
+                    in_array($question->passage_question_type, [
+                        'multiple_choice',
+                        'true_false',
+                        'reasoning_subjective'
+                    ])
+                ) {
+
+                    $details = QuestionDetail::where('question_id', $question->id)->get();
+
                     $totalmarks = $d->max_marks ?? $student_test->positive_marks_per_question_passage;
+
                     $totalsubques = count($details);
-                    if ($totalsubques > 0) {
-                        $marks_per_question_passage = round($totalmarks / $totalsubques, 2);
-                    } else {
-                        $marks_per_question_passage = null; 
+
+                    $marks_per_question_passage = $totalsubques > 0
+                        ? round($totalmarks / $totalsubques, 2)
+                        : null;
+
+                    foreach ($details as $detail) {
+
+                        StudentTestDetailQuestion::create([
+                            'studenttestdetail_id' => $d->id,
+
+                            'question' => $detail->question,
+                            'answer' => $detail->answer,
+
+                            'optiona' => $detail->option_a,
+                            'optionb' => $detail->option_b,
+                            'optionc' => $detail->option_c,
+                            'optiond' => $detail->option_d,
+
+                            'marks' => 0,
+
+                            'question_id' => $detail->id,
+
+                            'max_marks' => $marks_per_question_passage,
+                        ]);
                     }
-                    
-                    
-                    //dd($student_package_test_question->id);
-                    foreach($details as $detail){
-                    StudentTestDetailQuestion::create([
-                    "studenttestdetail_id"=> $d->id,
-                    "question"=>$detail->question,
-                    "answer"=>$detail->answer,
-                    "optiona"=>$detail->optiona,
-                    "optionb"=>$detail->optionb,
-                    "optionc"=>$detail->optionc,
-                    "optiond"=>$detail->optiond,
-                    "marks"=>0,
-                    "question_id"=>$detail->question_id,
-                    "max_marks"=>$marks_per_question_passage ?? NULL,
-                    ]);
-                    }
-                    
                 }
-                if($student_package_test_question->passagequestiontype=="true_false"){
-                    $details = StudentPackageTestQuestionDetail::where('student_package_test_question_id',$student_package_test_question->id)->get();
-                    
-                    $totalmarks = $d->max_marks ?? $student_test->positive_marks_per_question_passage;
-                    $totalsubques = count($details);
-                    if ($totalsubques > 0) {
-                        $marks_per_question_passage = round($totalmarks / $totalsubques, 2);
-                    } else {
-                        $marks_per_question_passage = null; 
-                    }
-                    
-                    
-                    foreach($details as $detail){
-                    StudentTestDetailQuestion::create([
-                    "studenttestdetail_id"=> $d->id,
-                    "question"=>$detail->question,
-                    "answer"=>$detail->answer,
-                    "optiona"=>$detail->optiona,
-                    "optionb"=>$detail->optionb,
-                    "optionc"=>$detail->optionc,
-                    "optiond"=>$detail->optiond,
-                    "marks"=>0,
-                    "question_id"=>$detail->question_id,
-                    "max_marks"=>$marks_per_question_passage ?? NULL,
-                    ]);
-                    }
-                    
-                }
-                if($student_package_test_question->passagequestiontype=="reasoning_subjective"){
-                    $details = StudentPackageTestQuestionDetail::where('student_package_test_question_id',$student_package_test_question->id)->get();
-                    
-                    $totalmarks = $d->max_marks ?? $student_test->positive_marks_per_question_passage;
-                    $totalsubques = count($details);
-                   if ($totalsubques > 0) {
-                        $marks_per_question_passage = round($totalmarks / $totalsubques, 2);
-                    } else {
-                        $marks_per_question_passage = null; 
-                    }
-                    
-                    foreach($details as $detail){
-                    StudentTestDetailQuestion::create([
-                    "studenttestdetail_id"=> $d->id,
-                    "question"=>$detail->question,
-                    "answer"=>$detail->answer,
-                    "optiona"=>$detail->optiona,
-                    "optionb"=>$detail->optionb,
-                    "optionc"=>$detail->optionc,
-                    "optiond"=>$detail->optiond,
-                    "marks"=>0,
-                    "question_id"=>$detail->question_id,
-                    "max_marks"=>$marks_per_question_passage ?? NULL,
-                    ]);
-                    }
-                    
-                }
-                
-                                            
-            } 
-            StudentTestCode::updateOrCreate(['id' => 1],['test_code' => $next_test_code]);
-            $student_package_test->test_attempt_number = (int)$student_package_test->test_attempt_number + 1;
+            }
+            StudentTestCode::updateOrCreate(['id' => 1], ['test_code' => $next_test_code]);
+            $student_package_test->test_attempt_number = (int) $student_package_test->test_attempt_number + 1;
             $student_package_test->save();
-            
+
             if ($student_package_test->re_attempt_number !== null && $student_package_test->test_attempt_number >= $student_package_test->re_attempt_number) {
-            
-                $pacquestionIds = StudentPackageTestQuestion::where('student_package_test_id', $student_package_test->id)->where('student_id',$student->id)
-                ->pluck('id');
-                
-                StudentPackageTestQuestionDetail::whereIn('student_package_test_question_id', $pacquestionIds)
-                ->delete();
-                 StudentPackageTestQuestion::where('student_id',$student->id)
-                    ->where('student_package_test_id',$student_package_test->id)
+
+                StudentPackageTestQuestion::where('student_id', $student->id)
+                    ->where('student_package_test_id', $student_package_test->id)
                     ->delete();
             }
-            
+
             DB::commit();
             return response()->json([
-                'success'=>true,
-                'test_uuid'=>$test_uuid,
-                ]);
-            
+                'success' => true,
+                'test_uuid' => $test_uuid,
+            ]);
+
         } catch (\Exception $ex) {
             DB::rollback();
             return response()->json([
-                    'success' => false,
-                    'msgText' =>$ex->getMessage().$ex->getLine(),
-                ]);
+                'success' => false,
+                'msgText' => $ex->getMessage() . $ex->getLine(),
+            ]);
         }
     }
     public function nextquestion(Request $request,$student_test_id,$student_test_detail_id)
@@ -15513,71 +14770,69 @@ public function submitInterviewFeedback(Request $request, $schedule_id)
         try {
             $packid = "";
             $student = Student::findOrFail(Auth::user()->id);
-            $test = Test::where('id',$request->test_id)
-    ->where('status','active')
-    ->where('is_current_version',1)
-    ->first();
+            $test = Test::where('id', $request->test_id)
+                ->where('status', 'active')
+                ->where('is_current_version', 1)
+                ->first();
             $attempt = StudentTestAttempt::firstOrNew([
-                'test_id'       => $request->test_id,
-                'student_id'    => $student->id,
+                'test_id' => $request->test_id,
+                'student_id' => $student->id,
                 'purchase_type' => 'free_test',
             ]);
-            
-            if (! $attempt->exists) {
-                $attempt->attempted_number = 0; 
+
+            if (!$attempt->exists) {
+                $attempt->attempted_number = 0;
                 $attempt->package_id = null;
             }
-            
+
             $attempt->re_attempt_allowed =
                 $test->number_of_re_attempt_allowed > 0 ? 'yes' : 'no';
-            
+
             $attempt->re_attempt_number =
                 $test->number_of_re_attempt_allowed;
-            
+
             $attempt->save();
-            
-            
+
+
             $student_package_test = StudentPackageTest::where('test_id', $request->test_id)
                 ->where('student_id', $student->id)
                 ->where('created_at', '>', Carbon::parse('2026-02-01'))
                 ->where('purchase_type', 'free_test')
                 ->latest()
                 ->first();
-            if($student_package_test)
-            {
-                
+            if ($student_package_test) {
+
                 if ($student_package_test->re_attempt_allowed === 'no') {
-            
+
                     if ($student_package_test->test_attempt_number == 0) {
                         $packid = $student_package_test->id;
                     } else {
-                        
-                        $packid ="";
+
+                        $packid = "";
                     }
-            
+
                 }
                 // CASE 2: Reattempt allowed
                 if ($student_package_test->re_attempt_allowed === 'yes') {
-            
+
                     // Limit reach ho chuki hai
                     if ($student_package_test->test_attempt_number > $student_package_test->re_attempt_number) {
-                        $packid ="";
+                        $packid = "";
                     }
-            
-                    
+
+
                     $packid = $student_package_test->id;
                 }
             }
-            if($packid !="")
-            {
+            if ($packid != "") {
                 return response()->json([
-                   'success'=>true,
-                   'id'=>$packid,
-                   'message'=>'Suceesfully Added'
-                 ]);
+                    'success' => true,
+                    'id' => $packid,
+                    'message' => 'Suceesfully Added'
+                ]);
             }
-            
-             
+
+
             $studentPackageDetailTestsData = array(
                 'student_id' => $student->id,
                 'studentpackage_id' => Null,
@@ -15648,7 +14903,7 @@ public function submitInterviewFeedback(Request $request, $schedule_id)
                 'number_of_questions_true_false' => $test->total_questions_true_false,
                 'positive_marks_per_question_true_false' => $test->positive_marks_per_question_true_false,
                 'negative_marks_per_question_true_false' => $test->negative_marks_per_question_true_false,
-                
+
                 'question_type_fill_in_the_blank' => $test->question_type_fill_in_the_blank ?? "no",
                 'number_of_questions_fill_in_the_blank' => $test->total_questions_fill_in_the_blank ?? 0,
                 'positive_marks_per_question_fill_in_the_blank' => $test->positive_marks_per_question_fill_in_the_blank,
@@ -15656,11 +14911,11 @@ public function submitInterviewFeedback(Request $request, $schedule_id)
                 'purchasing_type' => 'free_test',
                 'section_details' => $test->section_details,
                 'has_section' => $test->has_section,
-            
+
                 'is_previous' => Null,
                 'test_validity' => 30,
             );
-            if($request->payment_method == 'online') {
+            if ($request->payment_method == 'online') {
                 $studentPackageDetailTestsData['test_activation_date'] = now()->toDateString();
                 $studentPackageDetailTestsData['test_expiry_date'] = now()->addDay(30)->toDateString();
                 $studentPackageDetailTestsData['test_status'] = 'active';
@@ -15670,136 +14925,46 @@ public function submitInterviewFeedback(Request $request, $schedule_id)
                 $studentPackageDetailTestsData['test_status'] = 'pending';
             }
             $student_package_test = StudentPackageTest::create($studentPackageDetailTestsData);
-            
+
             $quetestDetails = TestDetail::where('test_id', $test->id)
-            ->get()
-            ->keyBy('question_id'); // map by question_id
-            
-            $question_ids = Testdetail::where('test_id',$test->id)->pluck('question_id')->toArray();
-            $questions = Question::whereIn('id',$question_ids)->get();
-           // dd($questions);
-            
-            if(isset($questions) && count($questions)>0) {
-                foreach($questions as $question) {
+                ->get()
+                ->keyBy('question_id'); // map by question_id
+
+            $question_ids = Testdetail::where('test_id', $test->id)->pluck('question_id')->toArray();
+            $questions = Question::whereIn('id', $question_ids)->get();
+            // dd($questions);
+
+            if (isset($questions) && count($questions) > 0) {
+                foreach ($questions as $question) {
                     $qtdetail = $quetestDetails[$question->id] ?? null;
-                    
+
                     $d = StudentPackageTestQuestion::create([
                         'student_id' => $student->id,
-                        'studentpackage_id' => Null,
-                        'studentpackagedetail_id' => Null,
+                        'studentpackage_id' => null,
+                        'studentpackagedetail_id' => null,
                         'student_package_test_id' => $student_package_test->id,
-                        'exam_type' => $question->exam_type,
-                        'competitive_commission_id' => $question->competitive_commission_id,
-                        'exam_category_id' => $question->exam_category_id,
-                        'competitive_topic_id' => $question->competitive_topic_id,
-                        'board_id' => $question->board_id,
-                        'grade_id' => $question->grade_id,
-                        'university_id' => $question->university_id,
-                        'course_id' => $question->course_id,
-                        'semester_id' => $question->semester_id,
-                        'subject_id' => $question->subject_id,
-                        'topic_id' => $question->topic_id,
-                        'test_level_id' => $question->test_level_id,
-                        'haveinstruction' => $question->has_instruction,
-                        'haveoptione' => $question->has_option_e,
-                        'havesolution' => $question->has_solution,
-                        'havepassage' => $question->havepassage ?? "no",
-                        'questiontype' => $question->question_type,
-                        'questionlanguage' => $question->language,
-                        'instruction' => $question->instruction,
-                        'question' => $question->question,
-                        'passagecode' => $question->passagecode,
-                        'column1option' => $question->column1option,
-                        'column2option' => $question->column2option,
-                        'answer' => $question->answer,
-                        'answera' => $question->answera,
-                        'answerb' => $question->answerb,
-                        'answerc' => $question->answerc,
-                        'answerd' => $question->answerd,
-                        'answere' => $question->answere,
-                        'optiona' => $question->option_a,
-                        'optionb' => $question->option_b,
-                        'optionc' => $question->option_c,
-                        'optiond' => $question->option_d,
-                        'optione' => $question->option_e,
-                        'solution' => $question->solution,
-                        'passagequestiontype' => $question->passage_question_type,
-                        'answer_format' => $question->answer_format,
-                        'has_year' => $question->has_year,
-                        'year' => $question->year,
+
                         'question_id' => $question->id,
-                         'positive_mark' => $qtdetail->positive_marks ?? null,
+
+                        'positive_mark' => $qtdetail->positive_marks ?? 0,
                         'negative_mark' => $qtdetail->negative_marks ?? 0,
                     ]);
-                    
-                    if($question->passage_question_type=="multiple_choice"){
-                        $details = QuestionDetail::where('question_id',$question->id)->get();
-                        foreach($details as $detail){
-                        StudentPackageTestQuestionDetail::create([
-                        "student_package_test_question_id"=> $d->id,
-                        "question"=>$detail->question,
-                        "answer"=>$detail->answer,
-                        "optiona"=>$detail->option_a,
-                        "optionb"=>$detail->option_b,
-                        "optionc"=>$detail->option_c,
-                        "optiond"=>$detail->option_d,
-                         "question_id"=>$detail->id,
-                        ]);
-                        }
-                        
-                    }
-                    if($question->passage_question_type=="true_false"){
-                        $details = QuestionDetail::where('question_id',$question->id)->get();
-                        foreach($details as $detail){
-                        StudentPackageTestQuestionDetail::create([
-                        "student_package_test_question_id"=> $d->id,
-                        "question"=>$detail->question,
-                        "answer"=>$detail->answer,
-                        "optiona"=>$detail->option_a,
-                        "optionb"=>$detail->option_b,
-                        "optionc"=>$detail->option_c,
-                        "optiond"=>$detail->option_d,
-                        "question_id"=>$detail->id,
-                        ]);
-                        }
-                        
-                    }
-                    if($question->passage_question_type=="reasoning_subjective"){
-                        $details = QuestionDetail::where('question_id',$question->id)->get();
-                        foreach($details as $detail){
-                        StudentPackageTestQuestionDetail::create([
-                        "student_package_test_question_id"=> $d->id,
-                        "question"=>$detail->question,
-                        "answer"=>$detail->answer,
-                        "optiona"=>$detail->option_a,
-                        "optionb"=>$detail->option_b,
-                        "optionc"=>$detail->option_c,
-                        "optiond"=>$detail->option_d,
-                        "question_id"=>$detail->id,
-                        ]);
-                        }
-                        
-                    }
-                    
-                    
-                    
-                    
                 }
             }
             DB::commit();
-           return response()->json([
-               'success'=>true,
-               'id'=>$student_package_test->id,
-               'message'=>'Suceesfully Added'
-               ]);
-        }   catch(\Exception $ex) {
+            return response()->json([
+                'success' => true,
+                'id' => $student_package_test->id,
+                'message' => 'Suceesfully Added'
+            ]);
+        } catch (\Exception $ex) {
             DB::rollback();
             return response()->json([
-                    'success' => false,
-                    'code' => 400,
-                    'msgText' => $ex->getMessage()."-".$ex->getLine(),
-                ],400);
-            
+                'success' => false,
+                'code' => 400,
+                'msgText' => $ex->getMessage() . "-" . $ex->getLine(),
+            ], 400);
+
         }
     }
     
