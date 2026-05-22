@@ -26,7 +26,9 @@ class TestSeriesController extends Controller
 {
     public function index(Request $request)
     {
-        $test_series = TestSeries::latest()->paginate(10);
+        $test_series = TestSeries::where('is_current_version', 1)
+            ->latest()
+            ->paginate(10);
         if ($request->ajax()) {
             return view('admin.test-series.ajax.manage-test-series')->with([
                 'test_series' => $test_series,
@@ -166,7 +168,9 @@ class TestSeriesController extends Controller
     public function show($id)
     {
         try {
-            $test_series = TestSeries::findOrFail($id);
+            $test_series = TestSeries::where('id', $id)
+                ->where('is_current_version', 1)
+                ->firstOrFail();
             $test_series_details = TestSeriesDetail::where('test_series_id', $id)->get();
             $data_details = json_decode($test_series->data_details, true);
             return view('admin.test-series.view-test-series')->with([
@@ -182,7 +186,9 @@ class TestSeriesController extends Controller
     public function edit($id)
     {
         try {
-            $test_series = TestSeries::findOrFail($id);
+            $test_series = TestSeries::where('id', $id)
+                ->where('is_current_version', 1)
+                ->firstOrFail();
             $competitive_commissions = CompetitiveCommission::all();
             $exam_categories = ExamCategory::whereNull('parent_id')->where('competitive_commission_id', $test_series->competitive_commission_id)->get();
             $test_series_categories = TestSeriesCategory::where('exam_category_id', $test_series->exam_category->id)->get();
@@ -258,16 +264,40 @@ class TestSeriesController extends Controller
                 );
                 if ($request->hasFile('image')) {
                     $data['image'] = $this->convertToWebp($request->image);//$request->image->store('test-series');
-                    if (isset($test_series->image) && Storage::exists($test_series->image)) {
-                        Storage::delete($test_series->image);
-                    }
                 }
-                $test_series->update($data);
-                $test_level_types = json_decode($request->test_level_types);
+
+
+                $newTestSeriesData = $test_series->toArray();
+
+                unset(
+                    $newTestSeriesData['id'],
+                    $newTestSeriesData['created_at'],
+                    $newTestSeriesData['updated_at']
+                );
+
+                // overwrite edited values
+                $newTestSeriesData = array_merge($newTestSeriesData, $data);
+
+                $newTestSeriesData['parent_test_series_id'] =
+                    $test_series->parent_test_series_id ?: $test_series->id;
+
+                $newTestSeriesData['version_number'] =
+                    $test_series->version_number + 1;
+
+                $newTestSeriesData['is_current_version'] = 1;
+
+                $newTestSeries = TestSeries::create($newTestSeriesData);
+
+                // mark old version inactive
                 $test_series->update([
+                    'is_current_version' => 0,
+                ]);
+
+                $test_level_types = json_decode($request->test_level_types);
+                $newTestSeries->update([
                     'data_details' => $test_level_types,
                 ]);
-                TestSeriesDetail::where('test_series_id', $test_series->id)->delete();
+
                 foreach ($test_level_types as $test_level_type) {
                     $test_level_id = $test_level_type->test_level_id;
                     $number_of_test = $test_level_type->number_of_test;
@@ -278,14 +308,14 @@ class TestSeriesController extends Controller
                             $test = Test::where('id', $tests[$i])->where('is_current_version', 1)->where('disabled', 'no')->firstOrFail();
                             if ($test_level_id == 'previous_year') {
                                 TestSeriesDetail::create([
-                                    'test_series_id' => $test_series->id,
+                                    'test_series_id' => $newTestSeries->id,
                                     'test_level_id' => $test->test_level_id,
                                     'test_id' => $test->id,
                                     'is_previous' => 'yes',
                                 ]);
                             } else {
                                 TestSeriesDetail::create([
-                                    'test_series_id' => $test_series->id,
+                                    'test_series_id' => $newTestSeries->id,
                                     'test_level_type' => $test_level_id,
                                     'test_level_id' => $test->test_level_id,
                                     'test_id' => $test->id,
@@ -786,7 +816,9 @@ class TestSeriesController extends Controller
     public function fetchtestseriesdetail($id)
     {
         try {
-            $test_series = TestSeries::findOrFail($id);
+            $test_series = TestSeries::where('id', $id)
+                ->where('is_current_version', 1)
+                ->firstOrFail();
             return response()->json([
                 'success' => true,
                 'html' => view('admin.ajax.test-series-detail')->with([
@@ -804,7 +836,9 @@ class TestSeriesController extends Controller
     public function fetchtestseriestestsdetail($id)
     {
         try {
-            $test_series = TestSeries::findOrFail($id);
+            $test_series = TestSeries::where('id', $id)
+                ->where('is_current_version', 1)
+                ->firstOrFail();
             $data_details = json_decode($test_series->data_details, true);
             return response()->json([
                 'success' => true,
@@ -824,7 +858,7 @@ class TestSeriesController extends Controller
     public function fetchtestseriestestsquestions($test_id)
     {
         try {
-           $test = Test::findOrFail($test_id);
+            $test = Test::findOrFail($test_id);
 
             $mcq_question_lists = TestDetail::where('test_id', $test->id)->whereHas('question', function (Builder $query) {
                 $query->where('question_type', 'multiple_choice');
@@ -867,7 +901,9 @@ class TestSeriesController extends Controller
     public function fetchtestseriestests($test_series_id, $test_level_id)
     {
         try {
-            $test_series = TestSeries::findOrFail($test_series_id);
+            $test_series = TestSeries::where('id', $test_series_id)
+                ->where('is_current_version', 1)
+                ->firstOrFail();
             if ($test_level_id == 'previous_year') {
                 $test_series_details = TestSeriesDetail::where('test_series_id', $test_series->id)->where('is_previous', 'yes')->get();
             } else {
@@ -935,7 +971,7 @@ class TestSeriesController extends Controller
                         ->where('test_type', $key)
                         ->whereIn('paper_type', ['normal', 'normal_and_previous_year', 'previous_year'])
                         ->where('disabled', 'no')
-                        ->where('is_current_version',1)
+                        ->where('is_current_version', 1)
                         ->get();
 
                     $tests_pyq = Test::where('language', $request->language)
@@ -944,7 +980,7 @@ class TestSeriesController extends Controller
                         ->where('test_type', $key)
                         ->where('paper_type', 'previous_year')
                         ->where('disabled', 'no')
-                        ->where('is_current_version',1)
+                        ->where('is_current_version', 1)
                         ->get();
                     $count[$key . '_max'] = $tests->count();
                     $count[$key . '_pyq_max'] = $tests_pyq->count();
@@ -958,7 +994,7 @@ class TestSeriesController extends Controller
                         ->where('test_type', $key)
                         ->where('paper_type', 'normal')
                         ->where('disabled', 'no')
-                        ->where('is_current_version',1)
+                        ->where('is_current_version', 1)
                         ->get();
 
                     $count[$key . '_max'] = $tests->count();
@@ -979,7 +1015,7 @@ class TestSeriesController extends Controller
                     // ->whereIn('exam_category_id',$allchildcategories)
                     ->whereIn('test_type', ['current_affairs'])
                     ->where('disabled', 'no')
-                    ->where('is_current_version',1)
+                    ->where('is_current_version', 1)
                     ->get();
                 $countData['current_affairs_count'] = array(
                     'label' => 'Current Affairs(' . $tests1->count() . ')',

@@ -8,8 +8,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class TestSeries extends Model
 {
     use SoftDeletes;
-    
+
     protected $fillable = [
+        'parent_test_series_id',
+        'version_number',
+        'is_current_version',
         'test_series_code',
         'language',
         'competitive_commission_id',
@@ -48,14 +51,14 @@ class TestSeries extends Model
     {
         return $this->belongsTo('App\ExamCategory');
     }
-    
+
     public function test_series_category()
     {
         return $this->belongsTo('App\TestSeriesCategory');
     }
     public function test_level()
     {
-        return $this->belongsTo('App\TestLevel','test_level_id','id');
+        return $this->belongsTo('App\TestLevel', 'test_level_id', 'id');
     }
 
     public function test_series_details()
@@ -65,12 +68,12 @@ class TestSeries extends Model
 
     public function tests()
     {
-        return $this->belongsToMany('App\Test','test_series_details');
+        return $this->belongsToMany('App\Test', 'test_series_details');
     }
 
     public function free_tests()
     {
-        return $this->belongsToMany('App\Test','test_series_details')->where('testmode','free');
+        return $this->belongsToMany('App\Test', 'test_series_details')->where('testmode', 'free');
     }
     protected $casts = [
         'rating' => 'string',

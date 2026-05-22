@@ -235,6 +235,7 @@ class HomeController extends Controller
         // DISPLAY COUNTS
 
         $testSeriesDisplay = \App\TestSeries::where('competitive_commission_id', $comdata->id)
+            ->where('is_current_version', 1)
             ->where('status', 'active')
             ->where('disabled', 'no')
             ->sum('display_student_count');
@@ -1109,21 +1110,20 @@ class HomeController extends Controller
                 //     ->get();
 
                 $combo_ids = TestSeries::where('exam_category_id', $exam_category->id)
+                    ->where('is_current_version', 1)
                     ->where('status', 'active')
                     ->where('disabled', 'no')
-                    ->pluck('id');   // sirf IDs lega
+                    ->pluck('id');
 
                 $premium_test_series = TestSeries::whereIn('exam_category_id', $allchildcategories)
-                    //->whereNotNull('test_series_category_id')
-                    // ->where('test_series_category_id',$test_series_category->id)
-                    //->where('test_type','paid')
+                    ->where('is_current_version', 1)
                     ->where('status', 'active')
                     ->whereNotIn('id', $combo_ids)
-                    // ->inRandomOrder()
                     ->orderBy('exam_category_id', 'asc')
                     ->where('disabled', 'no')
                     ->get();
                 $combo_test_series = TestSeries::where('exam_category_id', $exam_category->id)
+                    ->where('is_current_version', 1)
                     ->where('status', 'active')
                     ->orderBy('exam_category_id', 'asc')
                     ->where('disabled', 'no')
@@ -1508,6 +1508,7 @@ class HomeController extends Controller
 
             // ✅ GET ALL TEST SERIES UNDER CATEGORY
             $seriesList = \App\TestSeries::whereIn('exam_category_id', $allchildcategories)
+                ->where('is_current_version', 1)
                 ->where('status', 'active')
                 ->where('disabled', 'no')
                 ->get();
@@ -2287,10 +2288,10 @@ class HomeController extends Controller
 
             if ($type == "normal") {
                 $premium_test_series = TestSeries::where('slug', $slug)
+                    ->where('is_current_version', 1)
                     ->where('status', 'active')
                     ->where('disabled', 'no')
                     ->first();
-
                 // ✅ STUDENT ENROLLED
                 if ($premium_test_series) {
                     $real_count = \App\Studentpackagedetail::where('test_series_id', $premium_test_series->id)
@@ -2310,6 +2311,7 @@ class HomeController extends Controller
 
             if ($type == "previous_year") {
                 $prev_year_test_series = TestSeries::where('slug', $slug)
+                    ->where('is_current_version', 1)
                     ->where('status', 'active')
                     ->where('disabled', 'no')
                     ->first();
@@ -2333,6 +2335,7 @@ class HomeController extends Controller
 
             if ($type == "free") {
                 $prev_year_test_series = TestSeries::where('slug', $slug)
+                    ->where('is_current_version', 1)
                     ->where('status', 'active')
                     ->where('disabled', 'no')
                     ->first();
@@ -3069,7 +3072,10 @@ class HomeController extends Controller
             ]);
         }
         if ($request->type == 'series') {
-            $test_series = TestSeries::where('id', $request->test_series_id)->where('status', 'active')->firstOrFail();
+            $test_series = TestSeries::where('id', $request->test_series_id)
+                ->where('is_current_version', 1)
+                ->where('status', 'active')
+                ->firstOrFail();
             StudentCartUnauth::create([
                 'device_id' => $request->device_id,
                 'type' => $request->type,

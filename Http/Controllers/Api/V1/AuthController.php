@@ -1877,7 +1877,10 @@ if (!$otpRow) {
                     ]);
                 }
                 if($request->type == 'series') {
-                    $test_series = TestSeries::where('id',$request->test_series_id)->where('status','active')->firstOrFail();
+                    $test_series = TestSeries::where('id',$request->test_series_id)
+    ->where('status','active')
+    ->where('is_current_version',1)
+    ->firstOrFail();
                     StudentCart::create([
                         'student_id' => $student->id,
                         'type' => $request->type,
@@ -2507,7 +2510,13 @@ public function hextobin($hexString)
                 $coupon_code = $coupon->coupon_code ?? Null;
                  if($request->type == 'series') {
                      $pdfCost = 0;
-                    $test_series = TestSeries::whereIn('id',explode(",",$request->test_series_id))->where('status','active')->get();
+                    $test_series = TestSeries::whereIn(
+    'id',
+    explode(",", $request->test_series_id)
+)
+->where('status','active')
+->where('is_current_version',1)
+->get();
                    $total_cost = $test_series->sum('cost');
                     $total_discount = $test_series->sum('discount');
                     $total_cost_after_discount = (float)$test_series->sum('cost_after_discount') + $pdfCost;
@@ -2715,7 +2724,12 @@ public function hextobin($hexString)
                 }
                 $studentpackage = Studentpackage::create($studentPackageData);
                 if($request->type == 'series') {
-                            $seriess = TestSeries::whereIn('id',explode(",",$request->test_series_id))->get();
+                           $seriess = TestSeries::whereIn(
+    'id',
+    explode(",", $request->test_series_id)
+)
+->where('is_current_version',1)
+->get();
                             foreach($seriess as $series){
                                 $studentPackageDetailData = array(
                                 'student_id' => $student->id,
@@ -3537,9 +3551,9 @@ public function hextobin($hexString)
          $admin = User::where('id',2)->firstOrFail();
          
                 if($request->type == 'series') {
-                    $test_series = TestSeries::whereIn('id',explode(",",$request->test_series_id))->where('status','active')->sum('cost_after_discount');
+                    $test_series = TestSeries::whereIn('id',explode(",",$request->test_series_id))->where('is_current_version',1)->where('status','active')->sum('cost_after_discount');
                    $package_cost_after_discount = $test_series;
-                   $test_series_data = TestSeries::whereIn('id',explode(",",$request->test_series_id))->where('status','active')->get();
+                   $test_series_data = TestSeries::whereIn('id',explode(",",$request->test_series_id))->where('is_current_version',1)->where('status','active')->get();
                    $mrp = $test_series_data->sum('cost');
                     $prediscount = $test_series_data->sum('discount');
                     $prediscountAmount = $mrp - $package_cost_after_discount;
@@ -3659,7 +3673,7 @@ public function hextobin($hexString)
         if($validator->passes()) {
             $student = Student::findOrFail(Auth::user()->id);
             if($request->type == 'series') {
-                    $test_series = TestSeries::whereIn('id',explode(",",$request->test_series_id))->where('status','active')->sum('cost_after_discount');
+                    $test_series = TestSeries::whereIn('id',explode(",",$request->test_series_id))->where('is_current_version',1)->where('status','active')->sum('cost_after_discount');
                    $package_cost_after_discount = $test_series;
                 }
                 if($request->type == 'single_paper') {
@@ -4895,7 +4909,9 @@ public function hextobin($hexString)
                                 }
                             }
                         } elseif($student_cart->type == 'series') {
-                            $series = TestSeries::findOrFail($student_cart->test_series_id);
+                            $series = TestSeries::where('id', $student_cart->test_series_id)
+    ->where('is_current_version', 1)
+    ->firstOrFail();
                             $studentPackageDetailData = array(
                                 'student_id' => $student->id,
                                 'studentpackage_id' => $studentpackage->id,
@@ -17670,9 +17686,9 @@ return redirect('https://theexamtime.com/thank-you/'.$request->order_id);
         $admin = User::where('id',2)->firstOrFail();
          
         if($type == 'series') {
-            $test_series = TestSeries::whereIn('id',explode(",",$test_series_id))->where('status','active')->sum('cost_after_discount');
+            $test_series = TestSeries::whereIn('id',explode(",",$test_series_id))->where('is_current_version',1)->where('status','active')->sum('cost_after_discount');
            $package_cost_after_discount = $test_series;
-           $test_series_data = TestSeries::whereIn('id',explode(",",$test_series_id))->where('status','active')->get();
+           $test_series_data = TestSeries::whereIn('id',explode(",",$test_series_id))->where('is_current_version',1)->where('status','active')->get();
            $mrp = $test_series_data->sum('cost');
             $prediscount = $test_series_data->sum('discount');
             $offer_price = $test_series_data->sum('final_price');

@@ -1033,6 +1033,7 @@ class StudentController extends Controller
                     ->where('exam_category_id', $request->exam_category)
                     ->whereIn('test_series_category_id', $test_series_categories)
                     ->where('disabled', 'no')
+                    ->where('is_current_version', 1)
                     ->get();
                 return response()->json([
                     "success" => True,
@@ -1058,7 +1059,9 @@ class StudentController extends Controller
     public function fetchstudenttestseriesdetailbyselections($test_series)
     {
         try {
-            $test_series = TestSeries::findOrFail($test_series);
+            $test_series = TestSeries::where('id', $test_series)
+                ->where('is_current_version', 1)
+                ->firstOrFail();
             return response()->json([
                 "success" => True,
                 "html" => view('admin.ajax.student-test-series-detail-table')->with([
@@ -1184,6 +1187,7 @@ class StudentController extends Controller
                         ->where('exam_category_id', $request->exam_category_id)
                         ->where('test_series_category_id', $request->test_series_category_id)
                         ->where('test_type', $request->package_type)
+                        ->where('is_current_version', 1)
                         ->where('status', 'active')
                         ->where('disabled', 'no')
                         ->get();
@@ -1241,7 +1245,9 @@ class StudentController extends Controller
         if ($validator->passes()) {
             try {
                 if ($request->exam_type == 'category_wise') {
-                    $package = TestSeries::findOrFail($id);
+                    $package = TestSeries::where('id', $id)
+                        ->where('is_current_version', 1)
+                        ->firstOrFail();
                 } else {
                     $package = Testpackage::findOrFail($id);
                 }
@@ -1650,7 +1656,9 @@ class StudentController extends Controller
                         'payment_status' => 'pending',
                     );
                     if ($request->exam_type == 'category_wise') {
-                        $test_series = TestSeries::findOrFail($package);
+                        $test_series = TestSeries::where('id', $package)
+                            ->where('is_current_version', 1)
+                            ->firstOrFail();
                         $extra_discount_amount = $test_series->cost_after_discount * ($extra_discount / 100);
                         $package_cost_after_discount = $test_series->cost_after_discount - $extra_discount_amount;
                         $studentPackageData["test_series_id"] = $test_series->id;
@@ -2425,6 +2433,7 @@ class StudentController extends Controller
                         $packages = TestSeries::where('testlanguage', $request->package_language)
                             ->where('exam_category_id', $request->exam_category_id)
                             ->where('test_type', $request->package_type)
+                            ->where('is_current_version', 1)
                             ->where('status', 'active')
                             ->where('disabled', 'no')
                             ->get();
@@ -2460,7 +2469,7 @@ class StudentController extends Controller
                             ->where('paper_type', 'normal')
                             ->where('status', 'active')
                             ->where('disabled', 'no')
-                            ->where('is_current_version',1)
+                            ->where('is_current_version', 1)
                             ->get();
                     } elseif ($request->exam_type == 'board_wise') {
                         $tests = Test::where('testlanguage', $request->package_language)
@@ -2471,7 +2480,7 @@ class StudentController extends Controller
                             ->where('paper_type', 'normal')
                             ->where('status', 'active')
                             ->where('disabled', 'no')
-                            ->where('is_current_version',1)
+                            ->where('is_current_version', 1)
                             ->get();
                     } else {
                         $tests = Test::where('testlanguage', $request->package_language)
@@ -2481,7 +2490,7 @@ class StudentController extends Controller
                             ->where('paper_type', 'normal')
                             ->where('status', 'active')
                             ->where('disabled', 'no')
-                            ->where('is_current_version',1)
+                            ->where('is_current_version', 1)
                             ->get();
                     }
                     return response()->json([
@@ -2540,7 +2549,9 @@ class StudentController extends Controller
                 }
                 $tests = Test::whereIn('id', $selected_test_ids)->get();
                 $testpackages = TestPackage::whereIn('id', $selected_test_package_ids)->get();
-                $test_series = TestSeries::whereIn('id', $selected_test_series_ids)->get();
+                $test_series = TestSeries::whereIn('id', $selected_test_series_ids)
+                    ->where('is_current_version', 1)
+                    ->get();
                 $tests_cost = $tests->SUM('cost');
                 $testpackages_cost = $testpackages->SUM('cost');
                 $test_series_cost = $test_series->SUM('cost');
